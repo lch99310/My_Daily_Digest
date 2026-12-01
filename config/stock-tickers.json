@@ -127,9 +127,9 @@
       "zhName": "Alphabet",
       "searchKeywords": "Alphabet OR GOOGL OR Google OR Gemini OR TPU OR Waymo",
       "description": "Gemini + Cloud + 自研 TPU，是 AI 需求方與硬體自研方；但搜尋面臨 AI 替代風險，且 hyperscaler capex 消化期會壓 FCF 與估值。",
-      "pegOverride": 1.45,
-      "pegRationale": "Q3 財報不如預期，股價單月重挫、10 月市值蒸發約 7,580 億美元；搜尋營收成長放緩且 AI 正在侵蝕搜尋，capex 壓力壓抑 FCF，PEG 下修。",
-      "pegLastChange": "2026-11-01",
+      "pegOverride": 1.55,
+      "pegRationale": "Gemini 將導入廣告、AI 模型市佔超越 Anthropic，Ironwood 擴展至 8K 晶片訓練，變現敘事改善；惟 FCF/sh 僅 2.3 反映 capex 壓力，小幅上修。",
+      "pegLastChange": "2026-12-01",
       "pegHistory": [
         {
           "date": "2026-06-02",
@@ -145,6 +145,11 @@
           "date": "2026-11-01",
           "peg": 1.45,
           "reason": "Q3 財報不如預期，股價單月重挫、10 月市值蒸發約 7,580 億美元；搜尋營收成長放緩且 AI 正在侵蝕搜尋，capex 壓力壓抑 FCF，PEG 下修。"
+        },
+        {
+          "date": "2026-12-01",
+          "peg": 1.55,
+          "reason": "Gemini 將導入廣告、AI 模型市佔超越 Anthropic，Ironwood 擴展至 8K 晶片訓練，變現敘事改善；惟 FCF/sh 僅 2.3 反映 capex 壓力，小幅上修。"
         }
       ],
       "cache": {
@@ -155,13 +160,13 @@
         "asOf": "2026-07-19"
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
+        "asOf": "2026-12-01",
         "source": "monthly PEG review",
         "eps": 13.12,
         "fcfPerShare": 2.3,
         "growth5y": 0.15,
         "beta": 1.05,
-        "pegMultiplier": 1.45
+        "pegMultiplier": 1.55
       }
     },
     {
@@ -342,8 +347,8 @@
       "zhName": "SK Hynix",
       "searchKeywords": "SKHY OR \"SK Hynix\" OR HBM OR DRAM OR Solidigm",
       "description": "Tier A：HBM／server memory 近端控制點，並透過 Solidigm 暴露 enterprise SSD；v9 強調近期 HBM moat 仍在，但 CXMT/YMTC 與記憶體供給過剩是中期風險。",
-      "pegOverride": 1.6,
-      "pegRationale": "Q3 創紀錄獲利、HBM4 擴產、記憶體售罄至 2029 並回饋股東 750 億美元，backlog 能見度大增，PEG 上修至區間上緣。",
+      "pegOverride": 1.5,
+      "pegRationale": "DDR4 現貨跌近 19%、NAND 合約價反轉、記憶體超循環出現裂痕，抵銷 HBM4 擴產與回購；反映 v9 對供給過剩的中期風險，小幅下修。",
       "pegHistory": [
         {
           "date": "2026-07-19",
@@ -354,6 +359,11 @@
           "date": "2026-11-01",
           "peg": 1.6,
           "reason": "Q3 創紀錄獲利、HBM4 擴產、記憶體售罄至 2029 並回饋股東 750 億美元，backlog 能見度大增，PEG 上修至區間上緣。"
+        },
+        {
+          "date": "2026-12-01",
+          "peg": 1.5,
+          "reason": "DDR4 現貨跌近 19%、NAND 合約價反轉、記憶體超循環出現裂痕，抵銷 HBM4 擴產與回購；反映 v9 對供給過剩的中期風險，小幅下修。"
         }
       ],
       "cache": {
@@ -364,15 +374,15 @@
         "asOf": "2026-07-19"
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
+        "asOf": "2026-12-01",
         "source": "monthly PEG review",
         "eps": 6.95,
         "fcfPerShare": 3.5,
         "growth5y": 0.28,
         "beta": 2,
-        "pegMultiplier": 1.6
+        "pegMultiplier": 1.5
       },
-      "pegLastChange": "2026-11-01"
+      "pegLastChange": "2026-12-01"
     },
     {
       "symbol": "MU",
