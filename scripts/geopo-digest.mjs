@@ -31,11 +31,13 @@ if (!CHAT_ID && !CHANNEL_CHAT_ID) {
 const MAX_TOKENS  = 8500;
 const OUTPUT_FILE = '/tmp/geopo-briefing.md';
 
-// Minimum acceptable response length. A full briefing (8 cards: 5 China-adjacent
-// + 3 global, plus gold summary) must be at least ~2000 chars; anything shorter
-// means the model truncated or couldn't follow the format, so we reject it and
-// move to the next DeepSeek attempt.
-const MIN_CONTENT_LENGTH = 2000;
+// Minimum acceptable response length: a floor against stub or junk answers,
+// not the main check. Truncation is caught by finish_reason=length in
+// lib/deepseek.mjs, a broken format or invented cards by MIN_GROUNDED_CARDS.
+// It was 2000 until 2026-12-09, when three complete answers (finish_reason=stop,
+// 1721 / 1907 / 1953 chars) were all rejected and no briefing went out; full
+// briefings normally run 3,600–4,300 chars.
+const MIN_CONTENT_LENGTH = 1200;
 
 // A response must keep at least this many cards after grounding (cards that
 // cite no real article are dropped). Fewer means the model ignored the
