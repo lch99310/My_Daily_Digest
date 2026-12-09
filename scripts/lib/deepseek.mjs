@@ -100,6 +100,11 @@ async function callOnce(prompt, { apiKey, thinking, maxTokens, timeoutMs, respon
   const result  = await response.json();
   const content = (result.choices?.[0]?.message?.content || '').trim();
   if (!content) throw new Error(`empty response (${describeCompletion(result)})`);
+  // Hitting the output cap means the answer was cut off mid-way, whatever its
+  // length — reject it rather than ship a briefing with a truncated last card.
+  if (result.choices?.[0]?.finish_reason === 'length') {
+    throw new Error(`response truncated at max_tokens (${content.length} chars; ${describeCompletion(result)})`);
+  }
   if (content.length < minContentLength) {
     throw new Error(`response too short (${content.length} chars, need ≥${minContentLength}; ${describeCompletion(result)})`);
   }
