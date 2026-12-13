@@ -2,10 +2,10 @@
   "_doc": "Weekly macro digest config. One card + one chart per indicator. NAPM (ISM PMI) and WILL5000IND were retired from FRED due to licensing disputes — replaced with INDPRO (Industrial Production) and ^GSPC (S&P 500). Buffett Indicator divides total corporate equity market value by GDP. numeratorSources is an ordered fallback list: the first entry whose every series resolves is used, so the nonfinancial-only series still covers us if the financial-sector leg fails. Z.1 equity series are published in MILLIONS of dollars while GDP is in BILLIONS, hence scale. Capex comes from SEC EDGAR XBRL for every company with a `cik`; `estimatedCapex` is only a fallback used when EDGAR has no usable XBRL yet, so a company switches from estimate to filed data automatically the quarter its first XBRL filing lands. A private company has `cik: null` plus `secLookup` {ticker, namePattern}: every run checks EDGAR's ticker list, and the week it lists the digest picks up the CIK itself and flags it on the card. `estimatedCapex.asOf` is the date the estimate was last checked; the card warns once it is over 120 days old. `kind: 'filed'` marks a prospectus figure (📄) rather than a press estimate (🔒).",
   "fred": [
     {
-      "seriesId": "CPIAUCSL",
+      "seriesId": "CPIAUCNS",
       "shortName": "CPI YoY",
       "zhName": "消費者物價指數",
-      "description": "觀察通膨壓力；FED 利率決策核心參考指標。",
+      "description": "觀察通膨壓力；FED 利率決策核心參考指標。未季調指數，與 BLS 新聞稿的年增率同一口徑。",
       "transform": "yoy",
       "unit": "%",
       "precision": 1,
