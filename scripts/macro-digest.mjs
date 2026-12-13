@@ -21,6 +21,9 @@ const FRED_API_KEY    = process.env.FRED_API_KEY || '';
 const BOT_TOKEN       = process.env.FINANCE_TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
+// DELIVER=false: build everything, print each message to the log instead of
+// sending it. For checking the numbers without posting to the channel.
+const DELIVER     = process.env.DELIVER !== 'false';
 
 if (!FRED_API_KEY) { console.error('ERROR: FRED_API_KEY is required'); process.exit(1); }
 if (DELIVER && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
@@ -33,9 +36,6 @@ const __dirname   = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = resolve(__dirname, '../config/macro-indicators.json');
 const OUTPUT_FILE = '/tmp/macro-briefing.md';
 const DIGEST_TZ   = process.env.DIGEST_TIMEZONE || 'Australia/Sydney';
-// DELIVER=false: build everything, print each message to the log instead of
-// sending it. For checking the numbers without posting to the channel.
-const DELIVER     = process.env.DELIVER !== 'false';
 
 // -- Transforms -------------------------------------------------------------
 
