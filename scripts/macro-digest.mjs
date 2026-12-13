@@ -23,8 +23,8 @@ const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
 
 if (!FRED_API_KEY) { console.error('ERROR: FRED_API_KEY is required'); process.exit(1); }
-if (!BOT_TOKEN)    { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
-if (!CHAT_ID && !CHANNEL_CHAT_ID) {
+if (DELIVER && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
+if (DELIVER && !CHAT_ID && !CHANNEL_CHAT_ID) {
   console.error('ERROR: at least one of FINANCE_TELEGRAM_CHAT_ID / FINANCE_TELEGRAM_CHANNEL_CHAT_ID is required');
   process.exit(1);
 }
@@ -33,6 +33,9 @@ const __dirname   = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = resolve(__dirname, '../config/macro-indicators.json');
 const OUTPUT_FILE = '/tmp/macro-briefing.md';
 const DIGEST_TZ   = process.env.DIGEST_TIMEZONE || 'Australia/Sydney';
+// DELIVER=false: build everything, print each message to the log instead of
+// sending it. For checking the numbers without posting to the channel.
+const DELIVER     = process.env.DELIVER !== 'false';
 
 // -- Transforms -------------------------------------------------------------
 
@@ -45,12 +48,19 @@ function trimToYears(series, years) {
   return trimmed.length >= 2 ? trimmed : series;
 }
 
+function addMonthsYM(ym, n) {
+  const total = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
 function applyTransform(obs, transform) {
   if (transform === 'yoy') return toYoYSeries(obs);
   if (transform === 'mom_diff_k') {
+    // Only between consecutive months: across a missing month the difference
+    // would be a two-month change shown as one.
     return obs.map((o, i) => {
       const prev = obs[i - 1];
-      if (!prev) return null;
+      if (!prev || prev.date.slice(0, 7) !== addMonthsYM(o.date.slice(0, 7), -1)) return null;
       return { date: o.date, value: o.value - prev.value };
     }).filter(Boolean);
   }
@@ -170,16 +180,22 @@ function renderCard({ shortName, zhName, description, summary, nextRelease, unit
 
 // -- Telegram delivery (with retry) ----------------------------------------
 
-const DESTINATIONS = [
-  { label: 'chat',    chatId: CHAT_ID },
-  { label: 'channel', chatId: CHANNEL_CHAT_ID },
-].filter(d => d.chatId);
+const DESTINATIONS = DELIVER
+  ? [
+      { label: 'chat',    chatId: CHAT_ID },
+      { label: 'channel', chatId: CHANNEL_CHAT_ID },
+    ].filter(d => d.chatId)
+  : [];
 
 // previewUrl (Bot API 7.0+): when set, Telegram renders a preview of that URL
 // BELOW the message text in the same bubble (show_above_text: false).
 // We use this to put chart photos beneath each indicator card without sending
 // two messages.
 async function sendMessage(text, parseMode, previewUrl) {
+  if (!DELIVER) {
+    console.log(`\n----- message (not sent) -----\n${text}${previewUrl ? `\n[chart] ${previewUrl}` : ''}`);
+    return;
+  }
   for (const { label, chatId } of DESTINATIONS) {
     const body = { chat_id: chatId, text, parse_mode: parseMode };
     if (previewUrl) {
@@ -398,6 +414,10 @@ async function main() {
     if (obsR.status !== 'fulfilled' || obsR.value.length === 0) {
       console.warn(`  FRED ${cfg.seriesId}: ${obsR.reason?.message || 'empty'}`);
       return { cfg, error: true };
+    }
+    if (!DELIVER) {
+      const tail = obsR.value.slice(-14).map(o => `${o.date.slice(0, 7)}=${o.value}`).join(' ');
+      console.log(`  raw ${cfg.seriesId}: ${tail}`);
     }
     const series = trimToYears(applyTransform(obsR.value, cfg.transform), 5);
     const freq = inferFrequency(series);
