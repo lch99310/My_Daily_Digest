@@ -127,7 +127,7 @@
       "id": "buffett",
       "shortName": "Buffett Indicator",
       "zhName": "巴菲特指標",
-      "description": "÷ GDP；歷史均值約 0.8-1.0，>1.5 視為偏高估值。",
+      "description": "÷ GDP。Z.1 股本市值含未上市 (closely held) 公司，數值結構性高於傳統 Wilshire 口徑，常見的「0.8-1.0 為均值、>1.5 偏高」門檻不適用，請與本指標自身歷史走勢比較。",
       "denominatorSeriesId": "GDP",
       "unit": "x",
       "precision": 2,
