@@ -54,13 +54,15 @@ async function fredGet(url, label) {
 }
 
 // DBnomics period formats vary by frequency: "YYYY" / "YYYY-QX" / "YYYY-MM"
-// / "YYYY-MM-DD". Normalize all to YYYY-MM-DD (period-end semantics).
+// / "YYYY-MM-DD". Normalize all to YYYY-MM-DD at the period START, the way
+// FRED dates its observations, so a fallback series lines up with FRED ones
+// (the Buffett ratio joins two series on their month).
 function dbnomicsPeriodToDate(period) {
-  if (/^\d{4}$/.test(period)) return `${period}-12-31`;
+  if (/^\d{4}$/.test(period)) return `${period}-01-01`;
   if (/^\d{4}-Q[1-4]$/.test(period)) {
     const [yr, q] = period.split('-');
-    const end = { Q1: '03-31', Q2: '06-30', Q3: '09-30', Q4: '12-31' }[q];
-    return `${yr}-${end}`;
+    const start = { Q1: '01-01', Q2: '04-01', Q3: '07-01', Q4: '10-01' }[q];
+    return `${yr}-${start}`;
   }
   if (/^\d{4}-\d{2}$/.test(period)) return `${period}-01`;
   return period;
@@ -188,11 +190,18 @@ export async function fetchNextReleaseDate(seriesId, apiKey) {
 }
 
 // Compute YoY % change series from a level series.
+// Matched by DATE (same period a year earlier), never by position: FRED drops
+// periods that were never published, and a positional "12 rows back" then
+// silently compares against 13 months earlier. That is exactly what happened
+// to CPIAUCSL, which has no October 2025 observation (the BLS did not collect
+// it during the 2025 shutdown): every YoY from Nov 2025 to Oct 2026 was a
+// 13-month change. A period whose year-ago value is missing is dropped.
 export function toYoYSeries(obs) {
   if (!obs || obs.length < 13) return [];
-  return obs.map((o, i) => {
-    const yearAgo = obs[i - 12];
-    if (!yearAgo) return null;
-    return { date: o.date, value: ((o.value - yearAgo.value) / yearAgo.value) * 100 };
+  const byDate = new Map(obs.map(o => [o.date, o.value]));
+  return obs.map(o => {
+    const yearAgo = byDate.get(`${Number(o.date.slice(0, 4)) - 1}${o.date.slice(4)}`);
+    if (!Number.isFinite(yearAgo) || yearAgo === 0) return null;
+    return { date: o.date, value: ((o.value - yearAgo) / yearAgo) * 100 };
   }).filter(Boolean);
 }

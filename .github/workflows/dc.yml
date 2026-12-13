@@ -1,12 +1,8 @@
 name: Daily Data Center Briefing
 
 on:
-  # Run every day at 7am Sydney (UTC+10) = 21:00 UTC
-  # One hour before geopolitical briefing
-  schedule:
-    - cron: '0 21 * * *'
-
-  # Allow manual trigger from Actions tab
+  # Started by scheduler.yml at Sydney 07:00 every day.
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
     inputs:
       deliver:

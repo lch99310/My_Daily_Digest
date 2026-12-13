@@ -372,6 +372,42 @@ export async function fetchLatestQuarterlyCapex(cik, { historyCount = 6 } = {}) 
   };
 }
 
+// -- Listing detection ------------------------------------------------------
+// company_tickers.json lists every company with an exchange ticker on EDGAR.
+// A config entry with no CIK (a private company) carries a `secLookup`
+// {ticker, namePattern}; the day the company lists, it appears here and the
+// digest switches it to filed data on its own instead of waiting for someone
+// to paste a CIK into the config. Fetched once per run.
+let _tickersPromise = null;
+function loadCompanyTickers() {
+  if (!_tickersPromise) {
+    _tickersPromise = getJson('https://www.sec.gov/files/company_tickers.json')
+      .then(obj => Object.values(obj || {}))
+      .catch(err => { _tickersPromise = null; throw err; });
+  }
+  return _tickersPromise;
+}
+
+// Returns {cik, ticker, title} or null. When both are given, the ticker match
+// must also satisfy the name pattern, so a look-alike ticker cannot attach
+// some other company's filings; the name alone is the fallback.
+export async function findListedCompany({ ticker, namePattern } = {}) {
+  if (!ticker && !namePattern) return null;
+  const rows = await loadCompanyTickers();
+  const nameRe = namePattern ? new RegExp(namePattern, 'i') : null;
+  const nameOk = r => (nameRe ? nameRe.test(String(r.title || '')) : true);
+  const hit =
+    (ticker && rows.find(r => String(r.ticker).toUpperCase() === ticker.toUpperCase() && nameOk(r))) ||
+    (nameRe && rows.find(nameOk)) ||
+    null;
+  if (!hit) return null;
+  return {
+    cik: String(hit.cik_str).padStart(10, '0'),
+    ticker: hit.ticker,
+    title: hit.title,
+  };
+}
+
 export function formatCapexB(usd) {
   if (!Number.isFinite(usd)) return '—';
   if (usd >= 1e9)  return `$${(usd / 1e9).toFixed(2)}B`;

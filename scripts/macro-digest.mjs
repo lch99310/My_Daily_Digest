@@ -14,7 +14,7 @@ import { dirname, resolve } from 'path';
 import { fetchSeries, summarizeSeries, toYoYSeries, fetchNextReleaseDate } from './lib/fred.mjs';
 import { fetchHistory } from './lib/yahoo.mjs';
 import { buildSparklineUrl, buildMultiSparklineUrl, shortenChartUrl } from './lib/quickchart.mjs';
-import { fetchLatestQuarterlyCapex, formatCapexB, shortPeriodLabel, periodSpanLabel } from './lib/sec-edgar.mjs';
+import { fetchLatestQuarterlyCapex, findListedCompany, formatCapexB, shortPeriodLabel, periodSpanLabel } from './lib/sec-edgar.mjs';
 import { telegramApiWithRetry } from './lib/telegram.mjs';
 
 const FRED_API_KEY    = process.env.FRED_API_KEY || '';
@@ -23,8 +23,8 @@ const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
 
 if (!FRED_API_KEY) { console.error('ERROR: FRED_API_KEY is required'); process.exit(1); }
-if (!BOT_TOKEN)    { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
-if (!CHAT_ID && !CHANNEL_CHAT_ID) {
+if (DELIVER && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
+if (DELIVER && !CHAT_ID && !CHANNEL_CHAT_ID) {
   console.error('ERROR: at least one of FINANCE_TELEGRAM_CHAT_ID / FINANCE_TELEGRAM_CHANNEL_CHAT_ID is required');
   process.exit(1);
 }
@@ -33,6 +33,9 @@ const __dirname   = dirname(fileURLToPath(import.meta.url));
 const CONFIG_PATH = resolve(__dirname, '../config/macro-indicators.json');
 const OUTPUT_FILE = '/tmp/macro-briefing.md';
 const DIGEST_TZ   = process.env.DIGEST_TIMEZONE || 'Australia/Sydney';
+// DELIVER=false: build everything, print each message to the log instead of
+// sending it. For checking the numbers without posting to the channel.
+const DELIVER     = process.env.DELIVER !== 'false';
 
 // -- Transforms -------------------------------------------------------------
 
@@ -45,12 +48,19 @@ function trimToYears(series, years) {
   return trimmed.length >= 2 ? trimmed : series;
 }
 
+function addMonthsYM(ym, n) {
+  const total = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+
 function applyTransform(obs, transform) {
   if (transform === 'yoy') return toYoYSeries(obs);
   if (transform === 'mom_diff_k') {
+    // Only between consecutive months: across a missing month the difference
+    // would be a two-month change shown as one.
     return obs.map((o, i) => {
       const prev = obs[i - 1];
-      if (!prev) return null;
+      if (!prev || prev.date.slice(0, 7) !== addMonthsYM(o.date.slice(0, 7), -1)) return null;
       return { date: o.date, value: o.value - prev.value };
     }).filter(Boolean);
   }
@@ -170,16 +180,22 @@ function renderCard({ shortName, zhName, description, summary, nextRelease, unit
 
 // -- Telegram delivery (with retry) ----------------------------------------
 
-const DESTINATIONS = [
-  { label: 'chat',    chatId: CHAT_ID },
-  { label: 'channel', chatId: CHANNEL_CHAT_ID },
-].filter(d => d.chatId);
+const DESTINATIONS = DELIVER
+  ? [
+      { label: 'chat',    chatId: CHAT_ID },
+      { label: 'channel', chatId: CHANNEL_CHAT_ID },
+    ].filter(d => d.chatId)
+  : [];
 
 // previewUrl (Bot API 7.0+): when set, Telegram renders a preview of that URL
 // BELOW the message text in the same bubble (show_above_text: false).
 // We use this to put chart photos beneath each indicator card without sending
 // two messages.
 async function sendMessage(text, parseMode, previewUrl) {
+  if (!DELIVER) {
+    console.log(`\n----- message (not sent) -----\n${text}${previewUrl ? `\n[chart] ${previewUrl}` : ''}`);
+    return;
+  }
   for (const { label, chatId } of DESTINATIONS) {
     const body = { chat_id: chatId, text, parse_mode: parseMode };
     if (previewUrl) {
@@ -399,6 +415,10 @@ async function main() {
       console.warn(`  FRED ${cfg.seriesId}: ${obsR.reason?.message || 'empty'}`);
       return { cfg, error: true };
     }
+    if (!DELIVER) {
+      const tail = obsR.value.slice(-14).map(o => `${o.date.slice(0, 7)}=${o.value}`).join(' ');
+      console.log(`  raw ${cfg.seriesId}: ${tail}`);
+    }
     const series = trimToYears(applyTransform(obsR.value, cfg.transform), 5);
     const freq = inferFrequency(series);
     const summary = freq === 'daily'
@@ -533,8 +553,27 @@ async function main() {
   // Every company with a CIK goes to EDGAR; the manual estimate is only a
   // fallback for when EDGAR has nothing usable yet. That way a newly listed
   // filer (SpaceX in 2026-06) switches to real XBRL the quarter its first
-  // 10-Q lands, and Anthropic will too once its CIK is filled in — no code
-  // change, no `isPrivate` flag to remember to flip.
+  // 10-Q lands. A company with no CIK yet (still private) is looked up in
+  // EDGAR's ticker list every run via its `secLookup`, so the week it lists it
+  // gets a CIK here without anyone editing the config. (Until 2026-12 this
+  // step was missing: "fill in the CIK" was a manual edit nobody made, and
+  // Anthropic stayed on its private-company estimate for weeks after its
+  // 2026-11-19 listing.) The card says so, so the config can be updated.
+  const listingAlerts = [];
+  for (const c of config.capex) {
+    if (c.cik || !c.secLookup) continue;
+    try {
+      const hit = await findListedCompany(c.secLookup);
+      if (hit) {
+        c.cik = hit.cik;
+        listingAlerts.push(`${c.company} 已在 SEC 登錄 (${hit.ticker}, CIK ${hit.cik})，本週起自動改抓 EDGAR；請把 cik 寫回 config/macro-indicators.json 並更新估算說明`);
+        console.log(`  ${c.company}: listed as ${hit.ticker} (${hit.title}), CIK ${hit.cik}`);
+      }
+    } catch (err) {
+      console.warn(`  listing lookup ${c.company}: ${err.message}`);
+    }
+  }
+
   console.log('Fetching AI capex from SEC EDGAR (estimates only where EDGAR has no XBRL)...');
   const filerEntries = config.capex.filter(c => c.cik);
   const capexResults = await pLimit(
@@ -614,8 +653,10 @@ async function main() {
     // a single quarter of Meta PP&E would be an apples-to-oranges sort.
     const est = cfg.estimatedCapex;
     if (est && Number.isFinite(est.valueUSD)) {
+      // 'filed' = a figure from a prospectus EDGAR has no XBRL for yet;
+      // anything else is a press estimate.
       estimateRows.push({
-        name:      `${cfg.company} 🔒`,
+        name:      `${cfg.company} ${est.kind === 'filed' ? '📄' : '🔒'}`,
         value:     formatCapexB(est.valueUSD),
         period:    est.period,
         sortValue: est.valueUSD,
@@ -632,13 +673,24 @@ async function main() {
   const estTable   = estimateRows.length
     ? renderCapexTable(estimateRows, EST_HEADERS, EST_COLS)
     : '';
+  // An estimate is a hand-typed fact; say when it has not been looked at for
+  // a while, rather than repeating it unchanged week after week.
+  const ESTIMATE_STALE_DAYS = 120;
   const estNotes = config.capex
     .filter(c => !filedByCompany.has(c.company) && c.estimatedCapex)
-    .map(c => `• ${c.company}：${c.estimatedCapex.source}`)
+    .map(c => {
+      const est = c.estimatedCapex;
+      const ageDays = est.asOf ? Math.floor((Date.now() - Date.parse(est.asOf)) / 86_400_000) : NaN;
+      const stale = !est.asOf
+        ? ' (⚠️ 未標註查核日期)'
+        : ageDays > ESTIMATE_STALE_DAYS ? ` (⚠️ 估算已 ${ageDays} 天未更新)` : '';
+      return `• ${c.company}：${est.source}${est.asOf ? ` [查核 ${est.asOf}]` : ''}${stale}`;
+    })
     .join('\n');
 
   const capexMsg =
     `💰 <b>AI Capex 追蹤</b>\n單季實際值，資料：SEC EDGAR XBRL 現金流量表 (PP&E 採購)\n\n` +
+    (listingAlerts.length ? `🆕 ${escapeHtml(listingAlerts.join('\n🆕 '))}\n\n` : '') +
     (allFilersFailed
       ? `⚠️ SEC EDGAR 本次全數抓取失敗 (${filerEntries.length} 家)，本週無上市公司數據。\n` +
         `請查 Actions log 的 HTTP 狀態碼；403 通常代表 User-Agent 未帶聯絡 email，` +

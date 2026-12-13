@@ -1,11 +1,8 @@
 name: Weekly Startup Funding Digest
 
 on:
-  # Sunday 6am Sydney (UTC+10) = Saturday 20:00 UTC — before the wiki's
-  # Sunday ingest (04:23 UTC) picks up the week's archive.
-  schedule:
-    - cron: '0 20 * * 6'
-
+  # Started by scheduler.yml at Sydney 06:00 Sunday.
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
     inputs:
       deliver:
