@@ -74,13 +74,20 @@ function fmt(value, unit, precision) {
   return `${value.toFixed(precision)}${unit || ''}`;
 }
 
-function fmtDeltaText(curr, prev, unit, precision) {
+// The delta is taken between the values AS DISPLAYED, so the card never says
+// "↓ 0.1% (上期 3.7%)" next to a latest value that also reads 3.7%. A change in
+// a percentage is in percentage points. `prevLabel` names the previous period
+// when it is not the one just before (a month the agency never published).
+function fmtDeltaText(curr, prev, unit, precision, prevLabel = '') {
   if (!Number.isFinite(curr) || !Number.isFinite(prev)) return '—';
-  const d = curr - prev;
-  const eps = Math.pow(10, -precision - 1);
-  if (Math.abs(d) < eps) return `→ 持平 (上期 ${prev.toFixed(precision)}${unit || ''})`;
+  const c = Number(curr.toFixed(precision));
+  const p = Number(prev.toFixed(precision));
+  const prevStr = `上期${prevLabel ? ` ${prevLabel}` : ''} ${p.toFixed(precision)}${unit || ''}`;
+  const d = c - p;
+  if (Math.abs(d) < Math.pow(10, -precision) / 2) return `→ 持平 (${prevStr})`;
   const arrow = d > 0 ? '↑' : '↓';
-  return `${arrow} ${Math.abs(d).toFixed(precision)}${unit || ''} (上期 ${prev.toFixed(precision)}${unit || ''})`;
+  const dUnit = unit === '%' ? ' pp' : (unit || '');
+  return `${arrow} ${Math.abs(d).toFixed(precision)}${dUnit} (${prevStr})`;
 }
 
 // FRED indexes an observation by the START of its period, so July CPI comes
@@ -116,6 +123,18 @@ function withWeeklyDelta(series, summary) {
   }
   if (!best || bestDiff > 4 * 86_400_000) return summary;
   return { ...summary, previous: best.value, previousDate: best.date };
+}
+
+// When the previous point is not the period just before the latest one (the
+// period in between has no value, e.g. October 2026 CPI YoY, whose October
+// 2025 base the BLS never published), name it on the card.
+function gapPrevLabel(series, freq) {
+  if (!Array.isArray(series) || series.length < 2) return '';
+  if (freq !== 'monthly' && freq !== 'quarterly') return '';
+  const step = freq === 'monthly' ? 1 : 3;
+  const last = series[series.length - 1].date.slice(0, 7);
+  const prev = series[series.length - 2].date;
+  return prev.slice(0, 7) === addMonthsYM(last, -step) ? '' : formatObsDate(prev, freq);
 }
 
 function formatObsDate(dateStr, freq) {
@@ -163,9 +182,9 @@ async function pLimit(items, limit, fn) {
 
 // -- Card renderer ----------------------------------------------------------
 
-function renderCard({ shortName, zhName, description, summary, nextRelease, unit, precision, dataLabel = '數據日期', deltaLabel = '變動　', dataDate }) {
+function renderCard({ shortName, zhName, description, summary, nextRelease, unit, precision, dataLabel = '數據日期', deltaLabel = '變動　', dataDate, prevLabel = '' }) {
   const latestStr = fmt(summary.latest, unit, precision);
-  const deltaStr  = fmtDeltaText(summary.latest, summary.previous, unit, precision);
+  const deltaStr  = fmtDeltaText(summary.latest, summary.previous, unit, precision, prevLabel);
 
   return [
     `🔹 <b>${escapeHtml(shortName)}</b> — ${escapeHtml(zhName)}`,
@@ -174,7 +193,7 @@ function renderCard({ shortName, zhName, description, summary, nextRelease, unit
     `• 最新值　　<b>${escapeHtml(latestStr)}</b>`,
     `• ${deltaLabel}　　${escapeHtml(deltaStr)}`,
     `• ${dataLabel}　${escapeHtml(dataDate || summary.latestDate || '—')}`,
-    `• 下次發布　${escapeHtml(nextRelease || '—')}`,
+    `• 下次發布　${escapeHtml(nextRelease || '尚未排定 (FRED 日曆未列)')}`,
   ].join('\n');
 }
 
@@ -490,6 +509,7 @@ async function main() {
       unit: cfg.unit, precision: cfg.precision,
       dataDate: formatObsDate(summary.latestDate, freq),
       deltaLabel: freq === 'daily' ? '週變動' : '變動　',
+      prevLabel: gapPrevLabel(series, freq),
     });
     await sendCardWithChart({
       card,
@@ -737,7 +757,7 @@ async function main() {
   ].join('\n');
   await writeFile(OUTPUT_FILE, briefing, 'utf-8');
   console.log(`Briefing written to ${OUTPUT_FILE} (${briefing.length} chars)`);
-  console.log('Delivered to Telegram successfully');
+  console.log(DELIVER ? 'Delivered to Telegram successfully' : 'Dry run: nothing sent to Telegram');
 }
 
 main().catch(err => {
