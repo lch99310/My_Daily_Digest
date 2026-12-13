@@ -10,7 +10,7 @@ industry trends through quality journalism, not social media noise.
 
 ## What You Get
 
-### 1. Data Center Briefing (7am Sydney / 21:00 UTC)
+### 1. Data Center Briefing (7am Sydney)
 
 A structured industry briefing with regional breakdown:
 
@@ -21,7 +21,7 @@ A structured industry briefing with regional breakdown:
 
 Sources: DCD, Data Center Knowledge, TechDay Asia, DC Post, plus 11 Australia-focused trackers (9 company feeds + AEMC + AEMO, all via Google News AU RSS)
 
-### 2. Geopolitical Briefing (8am Sydney / 22:00 UTC)
+### 2. Geopolitical Briefing (8am Sydney)
 
 A structured risk assessment with 8 event cards and a market outlook:
 
@@ -111,11 +111,25 @@ Or you can directly join following Telegram channels for latest daily digest upd
 - **Automatic:** Digests run daily on schedule (see table below)
 - **Manual:** Go to **Actions → Choose workflow → Run workflow**
 
-| Workflow | Schedule | Trigger |
-|----------|----------|---------|
-| Data Center Briefing | Daily 21:00 UTC | `dc.yml` |
-| Geopolitical Briefing | Daily 22:00 UTC | `geopo.yml` |
-| AI Builders Digest | Daily 23:00 UTC | `digest.yml` |
+All times are Sydney local time (daylight saving handled). `scheduler.yml`
+ticks every 30 minutes and starts each workflow on the first tick after its
+time, once per Sydney day:
+
+| Workflow | Sydney time | File |
+|----------|-------------|------|
+| Data Center Briefing | Daily 07:00 | `dc.yml` |
+| Geopolitical Briefing | Daily 08:00 | `geopo.yml` |
+| AI Builders Digest (archive only) | Daily 09:00 | `digest.yml` |
+| Stock Fair-Price Digest | Tue–Sat 09:00 | `stock.yml` |
+| Macro Indicators Digest | Sat 07:00 | `macro.yml` |
+| Startup Funding Digest | Sun 06:00 | `startup.yml` |
+| AI Builders Weekly | Sun 09:30, after the daily AI run | `ai-weekly.yml` |
+
+Why not a `cron:` in each workflow: GitHub's scheduler delays runs queued at
+the top of the hour, and by 2026-12 the delay reached 10–14 hours, so 7am
+briefings arrived in the evening. With a tick every 30 minutes, a backlog
+costs at most one tick. Any run of a workflow already created that Sydney day
+(manual runs included) counts as done, so nothing is sent twice.
 
 ## How It Works
 
@@ -163,12 +177,15 @@ queryable after the 7-day artifact expires. One JSON object per line:
 
 ### Change the Schedule
 
-Edit the `cron` field in the workflow files under `.github/workflows/`:
+Edit the `JOBS` table in `scripts/scheduler.mjs` (Sydney weekdays and local
+time):
 
-```yaml
-schedule:
-  - cron: '0 21 * * *'  # Change this to your preferred UTC time
+```javascript
+{ workflow: 'dc.yml', days: [0, 1, 2, 3, 4, 5, 6], at: '07:00' },
 ```
+
+To see what a tick would do, run **Actions → Scheduler → Run workflow** with
+**dry_run** ticked.
 
 ### Change AI Digest Language/Delivery
 
@@ -255,10 +272,12 @@ Regional: [Euronews](https://www.euronews.com/), [ABC News Australia](https://ww
 ```
 .
 ├── .github/workflows/
-│   ├── dc.yml                  # Data Center briefing workflow (21:00 UTC)
-│   ├── geopo.yml               # Geopolitical briefing workflow (22:00 UTC)
-│   └── digest.yml              # AI Builders workflow (23:00 UTC)
+│   ├── scheduler.yml           # Every 30 min: starts whatever is due (Sydney time)
+│   ├── dc.yml                  # Data Center briefing workflow
+│   ├── geopo.yml               # Geopolitical briefing workflow
+│   └── digest.yml              # AI Builders workflow
 ├── scripts/
+│   ├── scheduler.mjs           # Decides which workflows are due and dispatches them
 │   ├── dc-digest.mjs           # Fetch DC RSS + LLM generates DC briefing
 │   ├── geopo-digest.mjs        # Fetch news RSS + LLM generates geopolitical briefing
 │   ├── prepare-digest.js       # Fetch and aggregate AI builder feeds

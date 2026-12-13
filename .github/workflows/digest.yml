@@ -1,12 +1,8 @@
 name: AI Builders Digest
 
 on:
-  # Run automatically every day at 9am Sydney (UTC+10) = 23:00 UTC
-  # After DC (21:00) and Geopo (22:00) so they don't race for the same models
-  schedule:
-    - cron: '0 23 * * *'
-
-  # Allow manual trigger from Actions tab
+  # Started by scheduler.yml at Sydney 09:00 every day (archive only).
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
     inputs:
       delivery_override:

@@ -1,0 +1,47 @@
+name: Scheduler
+
+# Starts every digest at its Sydney local time — see scripts/scheduler.mjs.
+# The digests no longer have their own `schedule:` trigger: GitHub delayed
+# those by up to 14 hours, which is why briefings arrived in the evening.
+# This ticks every 30 minutes (off the top of the hour, where GitHub's
+# scheduler is busiest) and dispatches whatever is due and not yet run today.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only log what would be dispatched'
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+# Strictly one tick at a time: a backlog of delayed ticks released together
+# must not dispatch the same digest twice.
+concurrency:
+  group: scheduler
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Dispatch due digests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISPATCH_REF: ${{ github.event.repository.default_branch }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+        run: node scripts/scheduler.mjs

@@ -1,12 +1,8 @@
 name: Daily Geopolitical Briefing
 
 on:
-  # Run every day at 8am Sydney (UTC+10) = 22:00 UTC
-  # One hour after the AI digest so they don't race for the same models
-  schedule:
-    - cron: '0 22 * * *'
-
-  # Allow manual trigger from Actions tab
+  # Started by scheduler.yml at Sydney 08:00 every day.
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
     inputs:
       deliver:

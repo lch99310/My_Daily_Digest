@@ -14,7 +14,7 @@ import { dirname, resolve } from 'path';
 import { fetchSeries, summarizeSeries, toYoYSeries, fetchNextReleaseDate } from './lib/fred.mjs';
 import { fetchHistory } from './lib/yahoo.mjs';
 import { buildSparklineUrl, buildMultiSparklineUrl, shortenChartUrl } from './lib/quickchart.mjs';
-import { fetchLatestQuarterlyCapex, formatCapexB, shortPeriodLabel, periodSpanLabel } from './lib/sec-edgar.mjs';
+import { fetchLatestQuarterlyCapex, findListedCompany, formatCapexB, shortPeriodLabel, periodSpanLabel } from './lib/sec-edgar.mjs';
 import { telegramApiWithRetry } from './lib/telegram.mjs';
 
 const FRED_API_KEY    = process.env.FRED_API_KEY || '';
@@ -533,8 +533,27 @@ async function main() {
   // Every company with a CIK goes to EDGAR; the manual estimate is only a
   // fallback for when EDGAR has nothing usable yet. That way a newly listed
   // filer (SpaceX in 2026-06) switches to real XBRL the quarter its first
-  // 10-Q lands, and Anthropic will too once its CIK is filled in — no code
-  // change, no `isPrivate` flag to remember to flip.
+  // 10-Q lands. A company with no CIK yet (still private) is looked up in
+  // EDGAR's ticker list every run via its `secLookup`, so the week it lists it
+  // gets a CIK here without anyone editing the config. (Until 2026-12 this
+  // step was missing: "fill in the CIK" was a manual edit nobody made, and
+  // Anthropic stayed on its private-company estimate for weeks after its
+  // 2026-11-19 listing.) The card says so, so the config can be updated.
+  const listingAlerts = [];
+  for (const c of config.capex) {
+    if (c.cik || !c.secLookup) continue;
+    try {
+      const hit = await findListedCompany(c.secLookup);
+      if (hit) {
+        c.cik = hit.cik;
+        listingAlerts.push(`${c.company} 已在 SEC 登錄 (${hit.ticker}, CIK ${hit.cik})，本週起自動改抓 EDGAR；請把 cik 寫回 config/macro-indicators.json 並更新估算說明`);
+        console.log(`  ${c.company}: listed as ${hit.ticker} (${hit.title}), CIK ${hit.cik}`);
+      }
+    } catch (err) {
+      console.warn(`  listing lookup ${c.company}: ${err.message}`);
+    }
+  }
+
   console.log('Fetching AI capex from SEC EDGAR (estimates only where EDGAR has no XBRL)...');
   const filerEntries = config.capex.filter(c => c.cik);
   const capexResults = await pLimit(
@@ -614,8 +633,10 @@ async function main() {
     // a single quarter of Meta PP&E would be an apples-to-oranges sort.
     const est = cfg.estimatedCapex;
     if (est && Number.isFinite(est.valueUSD)) {
+      // 'filed' = a figure from a prospectus EDGAR has no XBRL for yet;
+      // anything else is a press estimate.
       estimateRows.push({
-        name:      `${cfg.company} 🔒`,
+        name:      `${cfg.company} ${est.kind === 'filed' ? '📄' : '🔒'}`,
         value:     formatCapexB(est.valueUSD),
         period:    est.period,
         sortValue: est.valueUSD,
@@ -632,13 +653,24 @@ async function main() {
   const estTable   = estimateRows.length
     ? renderCapexTable(estimateRows, EST_HEADERS, EST_COLS)
     : '';
+  // An estimate is a hand-typed fact; say when it has not been looked at for
+  // a while, rather than repeating it unchanged week after week.
+  const ESTIMATE_STALE_DAYS = 120;
   const estNotes = config.capex
     .filter(c => !filedByCompany.has(c.company) && c.estimatedCapex)
-    .map(c => `• ${c.company}：${c.estimatedCapex.source}`)
+    .map(c => {
+      const est = c.estimatedCapex;
+      const ageDays = est.asOf ? Math.floor((Date.now() - Date.parse(est.asOf)) / 86_400_000) : NaN;
+      const stale = !est.asOf
+        ? ' (⚠️ 未標註查核日期)'
+        : ageDays > ESTIMATE_STALE_DAYS ? ` (⚠️ 估算已 ${ageDays} 天未更新)` : '';
+      return `• ${c.company}：${est.source}${est.asOf ? ` [查核 ${est.asOf}]` : ''}${stale}`;
+    })
     .join('\n');
 
   const capexMsg =
     `💰 <b>AI Capex 追蹤</b>\n單季實際值，資料：SEC EDGAR XBRL 現金流量表 (PP&E 採購)\n\n` +
+    (listingAlerts.length ? `🆕 ${escapeHtml(listingAlerts.join('\n🆕 '))}\n\n` : '') +
     (allFilersFailed
       ? `⚠️ SEC EDGAR 本次全數抓取失敗 (${filerEntries.length} 家)，本週無上市公司數據。\n` +
         `請查 Actions log 的 HTTP 狀態碼；403 通常代表 User-Agent 未帶聯絡 email，` +

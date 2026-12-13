@@ -1,12 +1,8 @@
 name: Weekly Macro Indicators Digest
 
 on:
-  # Target Sydney Saturday 7am (AEST). Cron uses UTC: 21:00 UTC Fri ≡ Sydney
-  # 07:00 AEST Sat. GitHub Actions scheduled workflows can be delayed several
-  # hours; this buys buffer so the weekly macro lands by Sat noon Sydney.
-  schedule:
-    - cron: '0 21 * * 5'
-
+  # Started by scheduler.yml at Sydney 07:00 Saturday.
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
 
 concurrency:

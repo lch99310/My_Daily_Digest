@@ -1,5 +1,5 @@
 {
-  "_doc": "Weekly macro digest config. One card + one chart per indicator. NAPM (ISM PMI) and WILL5000IND were retired from FRED due to licensing disputes — replaced with INDPRO (Industrial Production) and ^GSPC (S&P 500). Buffett Indicator divides total corporate equity market value by GDP. numeratorSources is an ordered fallback list: the first entry whose every series resolves is used, so the nonfinancial-only series still covers us if the financial-sector leg fails. Z.1 equity series are published in MILLIONS of dollars while GDP is in BILLIONS, hence scale. Capex comes from SEC EDGAR XBRL for every company with a `cik`; `estimatedCapex` is only a fallback used when EDGAR has no usable XBRL yet, so a company switches from estimate to filed data automatically the quarter its first 10-Q lands — adding a CIK is the only edit needed.",
+  "_doc": "Weekly macro digest config. One card + one chart per indicator. NAPM (ISM PMI) and WILL5000IND were retired from FRED due to licensing disputes — replaced with INDPRO (Industrial Production) and ^GSPC (S&P 500). Buffett Indicator divides total corporate equity market value by GDP. numeratorSources is an ordered fallback list: the first entry whose every series resolves is used, so the nonfinancial-only series still covers us if the financial-sector leg fails. Z.1 equity series are published in MILLIONS of dollars while GDP is in BILLIONS, hence scale. Capex comes from SEC EDGAR XBRL for every company with a `cik`; `estimatedCapex` is only a fallback used when EDGAR has no usable XBRL yet, so a company switches from estimate to filed data automatically the quarter its first XBRL filing lands. A private company has `cik: null` plus `secLookup` {ticker, namePattern}: every run checks EDGAR's ticker list, and the week it lists the digest picks up the CIK itself and flags it on the card. `estimatedCapex.asOf` is the date the estimate was last checked; the card warns once it is over 120 days old. `kind: 'filed'` marks a prospectus figure (📄) rather than a press estimate (🔒).",
   "fred": [
     {
       "seriesId": "CPIAUCSL",
@@ -181,7 +181,7 @@
     {
       "company": "SpaceX",
       "cik": "0001181412",
-      "note": "2026-06 IPO (SPCX)，2026-08-04 首份 10-Q；capex 含 Starlink 衛星與 AI 資料中心"
+      "note": "2026-06-12 Nasdaq 掛牌 (SPCX)，2026-08 首份 10-Q；capex 含 Starlink 衛星與 AI 資料中心"
     },
     {
       "company": "OpenAI",
@@ -189,17 +189,25 @@
       "estimatedCapex": {
         "valueUSD": 50000000000,
         "period": "Y26E",
-        "source": "總裁 Brockman 2026-05 證詞：2026 年算力支出約 $50B。多為雲端租賃與承諾，非資產負債表 capex，與上表非同一口徑"
+        "asOf": "2026-12-13",
+        "source": "總裁 Brockman 2026-05-05 於 Musk v. OpenAI 庭審證詞：2026 年算力支出約 $50B。多為雲端租賃與承諾，非資產負債表 capex，與上表非同一口徑"
+      },
+      "secLookup": {
+        "namePattern": "^OPENAI\\b"
       }
     },
     {
       "company": "Anthropic",
-      "cik": null,
+      "cik": "0002130357",
       "estimatedCapex": {
-        "valueUSD": 50000000000,
-        "period": "多年期",
-        "source": "2025-11 宣布與 Fluidstack 合作在美投入 $50B 建置 (德州/紐約，2026 起陸續上線)；為多年期承諾非單季。2026-06-01 已機密遞件 S-1，掛牌後填入 CIK 即自動改抓 XBRL"
-      }
+        "kind": "filed",
+        "valueUSD": 925000000,
+        "period": "26/1-9",
+        "asOf": "2026-12-13",
+        "source": "S-1/A 現金流量表 2026 前 9 月自有 capex 約 $0.93B (上半年 $0.48B；據媒體轉述，未直接取自 EDGAR)。算力多為租用，費用走營業費用而非 capex。2025-11 與 Fluidstack 宣布的 $50B 為多年期建置承諾，非已發生 capex。EDGAR 有 XBRL 後自動改用申報值"
+      },
+      "ticker": "ANT",
+      "note": "2026-11-19 Nasdaq 掛牌 (ANT)，IPO 價 $83；首份定期報告預計為 FY2026 10-K (2027-03 前後)"
     }
   ]
 }

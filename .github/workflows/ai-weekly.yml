@@ -1,12 +1,8 @@
 name: Weekly AI Builders Digest
 
 on:
-  # Sunday 9:30am Sydney (UTC+10) = Saturday 23:30 UTC, after the daily AI run
-  # (23:00 UTC) has archived Sunday's cards. Shares its concurrency group, so a
-  # slow daily run finishes first.
-  schedule:
-    - cron: '30 23 * * 6'
-
+  # Started by scheduler.yml at Sydney 09:30 Sunday, once the daily AI run has finished.
+  # No `schedule:` here: GitHub delayed those runs by up to 14 hours.
   workflow_dispatch:
     inputs:
       deliver:
