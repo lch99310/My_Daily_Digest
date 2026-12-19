@@ -204,3 +204,45 @@ export async function fetchHistory(symbol, { range = '5y', interval = '1mo' } = 
     return { date: new Date(t * 1000).toISOString().slice(0, 10), value: v };
   }).filter(Boolean);
 }
+
+// One year of daily candles plus dividend events, for the AU value digest:
+// last close, previous close, 52-week range and trailing dividends. Same open
+// v8 chart endpoint as fetchQuotes; `events=div` adds the dividend history.
+// Returns dividends as [{ date: 'YYYY-MM-DD', amount }] in the quote currency.
+export async function fetchQuoteDetail(symbol) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d&events=div`;
+  const data = await getJson(url);
+  const result = data.chart?.result?.[0];
+  const meta = result?.meta;
+  if (!meta) throw new Error('no meta');
+  const q = result.indicators?.quote?.[0] || {};
+  const lows   = (q.low   || []).filter(Number.isFinite);
+  const highs  = (q.high  || []).filter(Number.isFinite);
+  // range=1y carries no meta.previousClose, and Yahoo appends the live
+  // session as an extra candle with the same close as the last daily one, so
+  // "second-to-last candle" can be the same day. Take the last close from an
+  // EARLIER exchange-local date than the latest quote instead.
+  const tz = meta.exchangeTimezoneName || 'UTC';
+  const dayOf = sec => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(sec * 1000));
+  const lastDay = Number.isFinite(meta.regularMarketTime) ? dayOf(meta.regularMarketTime) : undefined;
+  let prevFromCandle;
+  const ts = result.timestamp || [];
+  for (let i = ts.length - 1; i >= 0; i--) {
+    const c = q.close?.[i];
+    if (Number.isFinite(c) && lastDay && dayOf(ts[i]) < lastDay) { prevFromCandle = c; break; }
+  }
+  const dividends = Object.values(result.events?.dividends || {})
+    .filter(d => Number.isFinite(d?.amount) && Number.isFinite(d?.date))
+    .map(d => ({ date: new Date(d.date * 1000).toISOString().slice(0, 10), amount: d.amount }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    symbol: meta.symbol || symbol,
+    price: meta.regularMarketPrice,
+    prevClose: Number.isFinite(meta.previousClose) ? meta.previousClose : prevFromCandle,
+    time: meta.regularMarketTime,
+    currency: meta.currency,
+    low52: Number.isFinite(meta.fiftyTwoWeekLow) ? meta.fiftyTwoWeekLow : (lows.length ? Math.min(...lows) : undefined),
+    high52: Number.isFinite(meta.fiftyTwoWeekHigh) ? meta.fiftyTwoWeekHigh : (highs.length ? Math.max(...highs) : undefined),
+    dividends,
+  };
+}

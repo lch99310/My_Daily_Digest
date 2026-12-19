@@ -37,6 +37,8 @@ export const JOBS = [
   { workflow: 'digest.yml',    days: [0, 1, 2, 3, 4, 5, 6], at: '09:00', inputs: { delivery_override: 'stdout' } },
   // Tue-Sat Sydney = the morning after each US trading day.
   { workflow: 'stock.yml',     days: [2, 3, 4, 5, 6],       at: '09:00' },
+  // Tue-Sat Sydney = the morning after each ASX trading day.
+  { workflow: 'au-value.yml',  days: [2, 3, 4, 5, 6],       at: '07:30' },
   { workflow: 'macro.yml',     days: [6],                   at: '07:00' },
   { workflow: 'startup.yml',   days: [0],                   at: '06:00' },
   { workflow: 'ai-weekly.yml', days: [0],                   at: '09:30', after: 'digest.yml' },

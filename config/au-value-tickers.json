@@ -1,0 +1,178 @@
+{
+  "_readme": [
+    "Australian value-stock digest (scripts/au-value-digest.mjs). One entry per company.",
+    "To drop a company: delete its entry. To add one: copy an entry; leave out `valuation` until an owner-earnings analysis exists, and the card shows price, dividend yield and news only.",
+    "valuation: owner earnings in the REPORTING currency, strict basis (deduct all capex; exclude only growth capex the company itself discloses separately). Either ownerEarningsM + sharesM (+ netCashM when interest income was removed from earnings) or ownerEarningsPerShare (property trusts: AFFO). cdiRatio: ASX units per reporting-market share (ResMed CDIs: 10).",
+    "reviewedAt: date the valuation was last checked. Results announced on ASX after this date raise a 'value needs updating' alert on the card until it is bumped.",
+    "fundamentals.updated: the full `details` block shows for globals.fundamentalsFullDays after this date; otherwise only `summary`.",
+    "excludeDividendDates: ex-dates of special dividends, left out of the trailing cash yield.",
+    "frankingPct: share of the dividend that is franked (1 = fully franked)."
+  ],
+  "globals": {
+    "requiredReturn": 0.09,
+    "horizonYears": 10,
+    "terminalGrowthCap": 0.03,
+    "fundamentalsFullDays": 3,
+    "corporateTaxRate": 0.30
+  },
+  "tickers": [
+    {
+      "symbol": "RMD.AX",
+      "asxCode": "RMD",
+      "shortName": "ResMed",
+      "zhName": "瑞思邁",
+      "description": "睡眠呼吸中止症的呼吸器和面罩；面罩要定期更換，是穩定的耗材收入。",
+      "searchKeywords": "ResMed",
+      "frankingPct": 0,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "USD",
+        "ownerEarningsM": 1464,
+        "sharesM": 140.657,
+        "netCashM": 0,
+        "cdiRatio": 10,
+        "growth": { "bear": 0.04, "base": 0.08, "bull": 0.12 },
+        "basis": "FY26：淨利 15.2 億＋折舊 2.0 億－資本支出 1.6 億－員工股票酬勞 1.0 億（美元）",
+        "reviewedAt": "2026-12-18"
+      },
+      "fundamentals": {
+        "source": "FY26 年報（10-K）",
+        "updated": "2026-12-18",
+        "summary": "有形資本報酬 84%；定價權有限；風險：GLP-1 減重藥",
+        "details": [
+          "有形資本報酬：FY17–FY26 每年 42–84%",
+          "營收十年約 3.1 倍，美國 CPI 約 +38%",
+          "毛利率 FY20→FY23→FY26：58.1%→55.8%→61.1%；通膨時漲價沒蓋過成本，回升主要靠效率",
+          "風險：Medicare 給付可再改；GLP-1 減重藥可能減少需求"
+        ],
+        "nextResults": "預計 2027-01 底（去年 01-30）"
+      }
+    },
+    {
+      "symbol": "A2M.AX",
+      "asxCode": "A2M",
+      "shortName": "a2 Milk",
+      "zhName": "a2 牛奶",
+      "description": "只含 A2 蛋白的牛奶和嬰兒奶粉，主要賣給中國家庭；紐西蘭有自己的奶粉廠。",
+      "searchKeywords": "\"a2 Milk\"",
+      "frankingPct": 1,
+      "excludeDividendDates": ["2026-07-08"],
+      "valuation": {
+        "currency": "NZD",
+        "ownerEarningsM": 157.3,
+        "sharesM": 728.06,
+        "netCashM": 484.5,
+        "cdiRatio": 1,
+        "growth": { "bear": 0.02, "base": 0.05, "bull": 0.08 },
+        "basis": "FY26：繼續經營稅後利潤 2.08 億－稅後利息收入 0.21 億＋折舊 0.17 億－Pōkeno 以外資本支出 0.35 億－員工股票酬勞 0.11 億（紐幣）；加回淨現金 4.85 億（已扣 7 月付掉的特別股息）",
+        "reviewedAt": "2026-12-18"
+      },
+      "fundamentals": {
+        "source": "FY26 年報",
+        "updated": "2026-12-18",
+        "summary": "很省資本，但稅前利潤停在 FY18 水準；看 Pōkeno 廠能否拉回毛利",
+        "details": [
+          "營收十年約 5.6 倍，但 FY26 稅前利潤 2.97 億 ≈ FY18 的 2.83 億",
+          "FY20 之後營收 +14%，紐西蘭 CPI 約 +23%：沒追上",
+          "FY26 毛利率掉 3.4 個百分點：Pōkeno 未滿載、中國標占比下降",
+          "風險：中國標奶粉註冊、通路和政策"
+        ],
+        "nextResults": "預計 2027-02 中（去年 02-16）"
+      }
+    },
+    {
+      "symbol": "WES.AX",
+      "asxCode": "WES",
+      "shortName": "Wesfarmers",
+      "zhName": "西農",
+      "description": "Bunnings 五金、Kmart 和 Officeworks 的母公司，另外有藥妝（Priceline）、化工和鋰礦。",
+      "searchKeywords": "Wesfarmers OR Bunnings OR Kmart Australia",
+      "frankingPct": 1,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "AUD",
+        "ownerEarningsM": 2322,
+        "sharesM": 1135.56,
+        "netCashM": 0,
+        "cdiRatio": 1,
+        "growth": { "bear": 0.03, "base": 0.05, "bull": 0.08 },
+        "basis": "FY26：淨利 28.7 億＋折舊 18.4 億－資本支出 11.9 億－租約本金 11.0 億－員工股票酬勞 1.0 億",
+        "reviewedAt": "2026-12-18"
+      },
+      "fundamentals": {
+        "source": "FY26 年報",
+        "updated": "2026-12-18",
+        "summary": "Bunnings、Kmart 是好生意；集團一半資本在低報酬事業",
+        "details": [
+          "事業部報酬 FY26：Bunnings 69%、Kmart 68%、化工鋰礦 13%、藥妝 4%",
+          "集團有形資本報酬 FY21–FY26 46–74%；含租約約 27%",
+          "毛利率 FY23→FY26：33.4%→34.1%，通膨期間守住",
+          "新增資本報酬約 0.18：新錢多投在鋰礦和藥妝"
+        ],
+        "nextResults": "預計 2027-02 中（去年 02-19）"
+      }
+    },
+    {
+      "symbol": "COL.AX",
+      "asxCode": "COL",
+      "shortName": "Coles",
+      "zhName": "科爾斯",
+      "description": "澳洲兩大超市之一，另外有酒類零售。",
+      "searchKeywords": "\"Coles Group\" OR \"Coles supermarket\"",
+      "frankingPct": 1,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "AUD",
+        "ownerEarningsM": 698,
+        "sharesM": 1344.05,
+        "netCashM": 0,
+        "cdiRatio": 1,
+        "growth": { "bear": 0.03, "base": 0.05, "bull": 0.07 },
+        "basis": "FY26 嚴格算法：扣全部資本支出和租約本金；不含一次性薪資準備（稅後 1.65 億）",
+        "reviewedAt": "2026-12-18"
+      },
+      "fundamentals": {
+        "source": "FY26 年報",
+        "updated": "2026-12-18",
+        "summary": "毛利率上升主要靠供應商條件和組合，不是漲價；自動化投資壓低現金",
+        "details": [
+          "資本報酬 FY26 約 38%；含租約約 20%",
+          "超市毛利率 FY19 24.8% → FY26 27.8%；FY26 +0.37 個百分點裡 0.27 來自菸草少賣",
+          "資本支出約是折舊的 1.6 倍（自動化物流中心）",
+          "風險：已有過度定價禁令；2026-05 法院認定部分折扣標示誤導，罰則未定"
+        ],
+        "nextResults": "預計 2027-02 底（去年 02-27）"
+      }
+    },
+    {
+      "symbol": "VCX.AX",
+      "asxCode": "VCX",
+      "shortName": "Vicinity",
+      "zhName": "",
+      "description": "擁有並經營購物中心，收店家租金；雪梨的 QVB 由它和領展各持一半，由它管理。",
+      "searchKeywords": "\"Vicinity Centres\"",
+      "frankingPct": 0,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "AUD",
+        "ownerEarningsPerShare": 0.1304,
+        "cdiRatio": 1,
+        "growth": { "bear": 0.01, "base": 0.025, "bull": 0.04 },
+        "basis": "FY26 每股 AFFO 13.04¢（已扣利息、維修和租戶補貼，不再扣負債）",
+        "reviewedAt": "2026-12-18"
+      },
+      "fundamentals": {
+        "source": "FY26 年報",
+        "updated": "2026-12-18",
+        "summary": "地段撐住租金；每股 FFO 十年 −16%，主因 2020 年低價增資",
+        "details": [
+          "資本化率 5.47%，十年公債約 4.8–5.0%：利差偏薄",
+          "同店收入 FY24–FY26 +4.1% / +3.7% / +4.2%，大致跟上 CPI",
+          "維修和租戶補貼約占 FFO 14%",
+          "負債比約 26%；危機時曾被迫低價增資"
+        ],
+        "nextResults": "預計 2027-02 中（去年 02-18）"
+      }
+    }
+  ]
+}
