@@ -120,6 +120,7 @@ time, once per Sydney day:
 | Data Center Briefing | Daily 07:00 | `dc.yml` |
 | Geopolitical Briefing | Daily 08:00 | `geopo.yml` |
 | AI Builders Digest (archive only) | Daily 09:00 | `digest.yml` |
+| AU Value-Stock Digest | Tue–Sat 07:30 | `au-value.yml` |
 | Stock Fair-Price Digest | Tue–Sat 09:00 | `stock.yml` |
 | Macro Indicators Digest | Sat 07:00 | `macro.yml` |
 | Startup Funding Digest | Sun 06:00 | `startup.yml` |
@@ -153,6 +154,26 @@ Every digest calls DeepSeek (`scripts/lib/deepseek.mjs`). The first attempt
 runs with thinking mode on and a 32k-token budget; if that answer comes back
 empty, too short, or fails validation, the next attempts turn thinking off so
 the whole budget goes to the answer. All digests use `deepseek-v4-flash`.
+
+## AU Value-Stock Digest
+
+`au-value-digest.mjs` sends one card per Australian value stock to the finance
+chat/channel (title 🦘, card bullet 🔸; the AI-stock digest uses 📈 / 🔹).
+Value is owner earnings (strict basis: all capex deducted) discounted over ten
+years at `globals.requiredReturn` (9%) under bear / base / bull growth; the
+terminal growth rate is min(3%, g). Everything is shown in AUD per ASX unit.
+
+- **Light:** 🟢 price at or below the buy zone (bear value) · 🟡 implied annual
+  return at today's price, base growth, ≥ 9% · ⚪ neither.
+- **Dividend yield:** trailing 12 months of Yahoo dividends, special dividends
+  in `excludeDividendDates` left out; grossed up by `frankingPct`.
+- **News:** Google News (past 24h) plus ASX announcement titles, summarised by
+  DeepSeek from the material only.
+- **Results alert:** results announced on ASX after `valuation.reviewedAt` add
+  "價值區間待更新" to the card until the valuation is reviewed and the date bumped.
+- **Adjust the list** in `config/au-value-tickers.json`: delete an entry to drop
+  a company; a new entry without `valuation` shows price, yield and news only.
+- **Test without sending:** `DRY_RUN=true node scripts/au-value-digest.mjs`.
 
 ## Card Archive
 
