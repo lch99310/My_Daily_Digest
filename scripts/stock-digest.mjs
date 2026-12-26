@@ -13,8 +13,8 @@ import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
 import { fetchQuotesResilient, fetchQuoteDetail, fetchStatements, fetchFxPerUsd, fetch10YTreasury } from './lib/yahoo.mjs';
-import { convert, listingCurrency, perShare, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
-import { valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
+import { convert, isStaleClose, listingCurrency, perShare, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
+import { LIGHT_LABEL, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 import { fetchFeed, dedupeByTitle, filterByAge, sortByDateDesc } from './lib/rss.mjs';
 import { callLLMReliable } from './lib/llm.mjs';
 import { broadcastTelegram } from './lib/telegram.mjs';
@@ -24,6 +24,7 @@ const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
 
 const DRY_RUN = process.env.DRY_RUN === 'true';
+const FORCE   = process.env.FORCE_SEND === 'true';
 if (!DRY_RUN && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
 if (!DRY_RUN && !CHAT_ID && !CHANNEL_CHAT_ID) {
   console.error('ERROR: at least one of FINANCE_TELEGRAM_CHAT_ID / FINANCE_TELEGRAM_CHANNEL_CHAT_ID is required');
@@ -125,8 +126,6 @@ function valueTicker(ticker, params, globals) {
     implied: impliedGrowth(params.price, params.eps, params, globals),
   };
 }
-
-const LIGHT_LABEL = { '🟢': '便宜', '🟡': '合理', '⚪': '偏貴或看不準' };
 
 function renderCard(ticker, params, quote, val, globals) {
   // Currency: prefer live quote field (Yahoo chart meta.currency), then the
@@ -343,6 +342,12 @@ async function main() {
   const okCount = quotes.filter(q => Number.isFinite(q.regularMarketPrice)).length;
   console.log(`  got prices for ${okCount}/${symbols.length} tickers`);
   if (okCount === 0) throw new Error('Could not fetch any live quotes (Yahoo + Stooq both failed)');
+  // A US close is a few hours old on a normal morning, over a day after a holiday.
+  const usTimes = tickers.filter(t => listingCurrency(t.symbol) === 'USD').map(t => quotesBySymbol[t.symbol]?.regularMarketTime);
+  if (!DRY_RUN && !FORCE && isStaleClose(usTimes, 24)) {
+    console.log('No new US close since the last send (market holiday); nothing sent.');
+    return;
+  }
 
   console.log('Fetching statements (falls back to config cache)...');
   const stResults = await Promise.allSettled(symbols.map(s => fetchStatements(s)));

@@ -42,6 +42,9 @@ export function valueRange(today, params, globals) {
   return out;
 }
 
+// Same words in both stock digests.
+export const LIGHT_LABEL = { '🟢': '便宜', '🟡': '合理', '⚪': '偏貴' };
+
 // EPS sets the colour; FCF can only withhold green. Cyclicals never go green:
 // their P/E is lowest at the earnings peak.
 export function signalLight({ price, eps, fcf, cyclical }) {

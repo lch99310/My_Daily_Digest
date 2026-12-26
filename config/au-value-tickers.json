@@ -13,7 +13,7 @@
     "horizonYears": 10,
     "terminalGrowthCap": 0.03,
     "fundamentalsFullDays": 3,
-    "corporateTaxRate": 0.30
+    "corporateTaxRate": 0.3
   },
   "tickers": [
     {
@@ -27,13 +27,17 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "USD",
-        "ownerEarningsM": 1464,
+        "ownerEarningsM": 1574,
         "sharesM": 140.657,
         "netCashM": 0,
         "cdiRatio": 10,
-        "growth": { "bear": 0.04, "base": 0.08, "bull": 0.12 },
-        "basis": "FY26：淨利 15.2 億＋折舊 2.0 億－資本支出 1.6 億－員工股票酬勞 1.0 億（美元）",
-        "reviewedAt": "2026-12-18"
+        "growth": {
+          "bear": 0.04,
+          "base": 0.08,
+          "bull": 0.12
+        },
+        "basis": "近四季（截至 2026-09）：淨利 15.6 億（不含一次性）＋折舊 1.95 億－資本支出 1.8 億（美元）",
+        "reviewedAt": "2026-12-26"
       },
       "fundamentals": {
         "source": "FY26 年報（10-K）",
@@ -56,16 +60,22 @@
       "description": "只含 A2 蛋白的牛奶和嬰兒奶粉，主要賣給中國家庭；紐西蘭有自己的奶粉廠。",
       "searchKeywords": "\"a2 Milk\"",
       "frankingPct": 1,
-      "excludeDividendDates": ["2026-07-08"],
+      "excludeDividendDates": [
+        "2026-07-08"
+      ],
       "valuation": {
         "currency": "NZD",
-        "ownerEarningsM": 157.3,
+        "ownerEarningsM": 168.3,
         "sharesM": 728.06,
         "netCashM": 484.5,
         "cdiRatio": 1,
-        "growth": { "bear": 0.02, "base": 0.05, "bull": 0.08 },
-        "basis": "FY26：繼續經營稅後利潤 2.08 億－稅後利息收入 0.21 億＋折舊 0.17 億－Pōkeno 以外資本支出 0.35 億－員工股票酬勞 0.11 億（紐幣）；加回淨現金 4.85 億（已扣 7 月付掉的特別股息）",
-        "reviewedAt": "2026-12-18"
+        "growth": {
+          "bear": 0.02,
+          "base": 0.05,
+          "bull": 0.08
+        },
+        "basis": "FY26：繼續經營稅後利潤 2.08 億－稅後利息收入 0.21 億＋折舊 0.17 億－Pōkeno 以外資本支出 0.35 億（紐幣）；加回淨現金 4.85 億（已扣 7 月付掉的特別股息）",
+        "reviewedAt": "2026-12-26"
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -91,13 +101,17 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "AUD",
-        "ownerEarningsM": 2322,
+        "ownerEarningsM": 2422,
         "sharesM": 1135.56,
         "netCashM": 0,
         "cdiRatio": 1,
-        "growth": { "bear": 0.03, "base": 0.05, "bull": 0.08 },
-        "basis": "FY26：淨利 28.7 億＋折舊 18.4 億－資本支出 11.9 億－租約本金 11.0 億－員工股票酬勞 1.0 億",
-        "reviewedAt": "2026-12-18"
+        "growth": {
+          "bear": 0.03,
+          "base": 0.05,
+          "bull": 0.08
+        },
+        "basis": "FY26：淨利 28.7 億＋折舊 18.4 億－資本支出 11.9 億－租約本金 11.0 億",
+        "reviewedAt": "2026-12-26"
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -123,13 +137,17 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "AUD",
-        "ownerEarningsM": 698,
+        "ownerEarningsM": 722,
         "sharesM": 1344.05,
         "netCashM": 0,
         "cdiRatio": 1,
-        "growth": { "bear": 0.03, "base": 0.05, "bull": 0.07 },
-        "basis": "FY26 嚴格算法：扣全部資本支出和租約本金；不含一次性薪資準備（稅後 1.65 億）",
-        "reviewedAt": "2026-12-18"
+        "growth": {
+          "bear": 0.03,
+          "base": 0.05,
+          "bull": 0.07
+        },
+        "basis": "FY26：淨利 10.9 億＋一次性薪資準備 1.65 億＋折舊 19.0 億－資本支出 14.9 億－租約本金 9.4 億",
+        "reviewedAt": "2026-12-26"
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -157,7 +175,11 @@
         "currency": "AUD",
         "ownerEarningsPerShare": 0.1304,
         "cdiRatio": 1,
-        "growth": { "bear": 0.01, "base": 0.025, "bull": 0.04 },
+        "growth": {
+          "bear": 0.01,
+          "base": 0.025,
+          "bull": 0.04
+        },
         "basis": "FY26 每股 AFFO 13.04¢（已扣利息、維修和租戶補貼，不再扣負債）",
         "reviewedAt": "2026-12-18"
       },
@@ -172,6 +194,74 @@
           "負債比約 26%；危機時曾被迫低價增資"
         ],
         "nextResults": "預計 2027-02 中（去年 02-18）"
+      }
+    },
+    {
+      "symbol": "BHP.AX",
+      "asxCode": "BHP",
+      "shortName": "BHP",
+      "zhName": "必和必拓",
+      "description": "全球最大礦業公司之一，主要賣鐵礦砂和銅。",
+      "searchKeywords": "\"BHP Group\" OR \"BHP\" mining",
+      "frankingPct": 1,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "USD",
+        "ownerEarningsM": 7006,
+        "sharesM": 5080.16,
+        "netCashM": 0,
+        "cdiRatio": 1,
+        "growth": {
+          "bear": 0.01,
+          "base": 0.03,
+          "bull": 0.05
+        },
+        "basis": "FY23–FY26 四年平均：淨利（不含一次性）＋折舊－資本支出－租約本金（美元），逐年 106 / 59 / 45 / 70 億",
+        "reviewedAt": "2026-12-26"
+      },
+      "fundamentals": {
+        "source": "FY23–FY26 年報",
+        "updated": "2026-12-26",
+        "summary": "獲利隨礦價起落，所以用四年平均估值；資本支出逐年增加",
+        "details": [
+          "股東盈餘逐年：106 / 59 / 45 / 70 億美元",
+          "資本支出含擴產，全部扣掉，估值偏保守"
+        ],
+        "nextResults": "預計 2027-02 中"
+      }
+    },
+    {
+      "symbol": "RIO.AX",
+      "asxCode": "RIO",
+      "shortName": "Rio Tinto",
+      "zhName": "力拓",
+      "description": "全球大型礦業公司，主要賣鐵礦砂，也有鋁和銅。",
+      "searchKeywords": "\"Rio Tinto\"",
+      "frankingPct": 1,
+      "excludeDividendDates": [],
+      "valuation": {
+        "currency": "USD",
+        "ownerEarningsM": 7467,
+        "sharesM": 1626,
+        "netCashM": 0,
+        "cdiRatio": 1,
+        "growth": {
+          "bear": 0.01,
+          "base": 0.03,
+          "bull": 0.05
+        },
+        "basis": "2022–2025 四年平均：淨利（不含一次性）＋折舊－資本支出－租約本金（美元），逐年 102 / 87 / 66 / 44 億",
+        "reviewedAt": "2026-12-26"
+      },
+      "fundamentals": {
+        "source": "2022–2025 年報",
+        "updated": "2026-12-26",
+        "summary": "獲利隨礦價起落，所以用四年平均估值；資本支出逐年增加",
+        "details": [
+          "股東盈餘逐年：102 / 87 / 66 / 44 億美元",
+          "資本支出含擴產，全部扣掉，估值偏保守"
+        ],
+        "nextResults": "預計 2027-02 中（去年 02-19）"
       }
     }
   ]

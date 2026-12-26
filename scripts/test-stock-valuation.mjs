@@ -3,7 +3,7 @@
 // Run: node scripts/test-stock-valuation.mjs
 import assert from 'node:assert/strict';
 import { parseStatements } from './lib/yahoo.mjs';
-import { listingCurrency, convert, perShare, median, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
+import { isStaleClose, listingCurrency, convert, perShare, median, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
 import { calcFairPrice, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 
 const perUsd = { USD: 1, HKD: 8, CNY: 7, TWD: 32 };
@@ -78,5 +78,12 @@ assert.equal(signalLight({ price: 40, eps: {}, fcf: v }), '⚪');
 const need = impliedGrowth(20, 1, P, G);
 assert.ok(Math.abs(need - 0.1) < 1e-6);
 assert.equal(impliedGrowth(20, -1, P, G), undefined);
+
+// Holiday check: 15h-old ASX close is fresh, 39h is not; no quotes ≠ holiday.
+const now = Date.parse('2026-12-26T00:00:00Z');
+const ago = h => now / 1000 - h * 3600;
+assert.equal(isStaleClose([ago(15), ago(39), undefined], 30, now), false);
+assert.equal(isStaleClose([ago(39)], 30, now), true);
+assert.equal(isStaleClose([undefined], 30, now), false);
 
 console.log('stock valuation: all checks passed');

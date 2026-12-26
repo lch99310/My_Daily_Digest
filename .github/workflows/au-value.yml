@@ -4,6 +4,11 @@ on:
   # Started by scheduler.yml at Sydney 07:30 Tue-Sat (the morning after each
   # ASX trading day). No `schedule:` here: GitHub delayed those runs by hours.
   workflow_dispatch:
+    inputs:
+      force:
+        description: Send even if there is no new close (market holiday)
+        type: boolean
+        default: false
 
 concurrency:
   group: au-value-${{ github.ref }}
@@ -29,6 +34,7 @@ jobs:
           FINANCE_TELEGRAM_BOT_TOKEN:         ${{ secrets.FINANCE_TELEGRAM_BOT_TOKEN }}
           FINANCE_TELEGRAM_CHAT_ID:           ${{ secrets.FINANCE_TELEGRAM_CHAT_ID }}
           FINANCE_TELEGRAM_CHANNEL_CHAT_ID:   ${{ secrets.FINANCE_TELEGRAM_CHANNEL_CHAT_ID }}
+          FORCE_SEND:                         ${{ inputs.force }}
           DEEPSEEK_API_KEY:                   ${{ secrets.DEEPSEEK_API_KEY }}
         run: node scripts/au-value-digest.mjs
 

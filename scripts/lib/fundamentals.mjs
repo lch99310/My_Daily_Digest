@@ -33,6 +33,13 @@ export function perShare(st, { symbol, sharesPerUnit = 1, perUsd }) {
   return { eps: conv(income), fcfPerShare: conv(st.freeCashFlow), asOf: st.asOf };
 }
 
+// True when the newest close is older than `maxHours`: the market was shut since
+// the last send, so today's cards would repeat the previous ones.
+export function isStaleClose(epochSeconds, maxHours, now = Date.now()) {
+  const times = epochSeconds.filter(Number.isFinite);
+  return times.length > 0 && now / 1000 - Math.max(...times) > maxHours * 3600;
+}
+
 export function median(values) {
   const v = values.filter(Number.isFinite).sort((a, b) => a - b);
   if (v.length === 0) return undefined;

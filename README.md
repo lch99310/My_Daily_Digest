@@ -191,12 +191,18 @@ reviewed by hand in `analysisAssumptions`.
 
 `au-value-digest.mjs` sends one card per Australian value stock to the finance
 chat/channel (title 🦘, card bullet 🔸; the AI-stock digest uses 📈 / 🔹).
-Value is owner earnings (strict basis: all capex deducted) discounted over ten
+Value is owner earnings (net profit + D&A − capex − lease principal; share-based
+pay is already inside net profit) discounted over ten
 years at `globals.requiredReturn` (9%) under bear / base / bull growth; the
 terminal growth rate is min(3%, g). Everything is shown in AUD per ASX unit.
 
 - **Light:** 🟢 price at or below the buy zone (bear value) · 🟡 implied annual
   return at today's price, base growth, ≥ 9% · ⚪ neither.
+- **Exceptions to the input, same formula:** a2 Milk leaves out the one-off plant
+  purchase and adds net cash; Vicinity uses AFFO; BHP and Rio Tinto use a
+  four-year average because one year's profit follows the ore price.
+- **Holidays:** both stock digests send nothing when there is no new close since
+  the previous run; run the workflow with `force` to send anyway.
 - **Dividend yield:** trailing 12 months of Yahoo dividends, special dividends
   in `excludeDividendDates` left out; grossed up by `frankingPct`.
 - **News:** Google News (past 24h) plus ASX announcement titles, summarised by
