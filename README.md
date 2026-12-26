@@ -155,6 +155,32 @@ runs with thinking mode on and a 32k-token budget; if that answer comes back
 empty, too short, or fails validation, the next attempts turn thinking off so
 the whole budget goes to the answer. All digests use `deepseek-v4-flash`.
 
+## Stock Fair-Price Digest
+
+`stock-digest.mjs` sends one card per ticker in `config/stock-tickers.json`, in
+the currency of the market it is listed on. EPS and free cash flow per share
+come live from Yahoo's statements (trailing four quarters, one-off items
+excluded from EPS) and each card shows the statement date; if the fetch fails
+the monthly cache is used and the card says so. Growth, beta and PEG are
+reviewed by hand in `analysisAssumptions`.
+
+- **ADRs** need `sharesPerUnit`, the ordinary shares behind one listed unit
+  (TSM 5, SKHY 0.1, HSAI 8).
+- **Not yet profitable** (`valuationMode: "ps"`): the card shows price-to-sales
+  instead of a fair price. Within a `psGroup` it compares with the peer median:
+  more than 15% above is 偏貴, more than 15% below is 便宜, and a label needs at
+  least three peers; with fewer it shows only the rank. `psPeers` are priced
+  for comparison and get no card.
+- **Google reference line:** how many times today's revenue is needed, at an
+  unchanged price, to reach Alphabet's multiple.
+- **Back to a fair price:** the card reports when operating profit and free cash
+  flow are both positive and P/E is 100 or less. Switching is manual, because
+  growth, beta and PEG have to be set first.
+- **Share counts** (`sharesM`) of P/S names are typed by hand with a source and
+  date; the card warns when they are over 120 days old.
+- **Test without sending:** `DRY_RUN=true node scripts/stock-digest.mjs`.
+  Offline checks: `node scripts/test-stock-valuation.mjs`.
+
 ## AU Value-Stock Digest
 
 `au-value-digest.mjs` sends one card per Australian value stock to the finance

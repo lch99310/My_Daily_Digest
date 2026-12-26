@@ -92,12 +92,9 @@ function buildPrompt({ tickers, newsByTicker, capexBlock, globals, framework }) 
     const fundLine = [
       `EPS(TTM) ${c.eps ?? '—'}`,
       `FCF/sh ${c.fcfPerShare ?? '—'}`,
-      `Beta ${c.beta ?? '—'}`,
-      `5Y 成長預估 ${Number.isFinite(c.growth5y) ? (c.growth5y * 100).toFixed(1) + '%' : '—'}`,
+      `財報截至 ${c.statementsAsOf ?? '—'}`,
     ].join(' · ');
     const assumptionLine = [
-      `EPS ${a.eps ?? '—'}`,
-      `FCF/sh ${a.fcfPerShare ?? '—'}`,
       `Beta ${a.beta ?? '—'}`,
       `5Y 成長假設 ${Number.isFinite(a.growth5y) ? (a.growth5y * 100).toFixed(1) + '%' : '—'}`,
       `PEG ${a.pegMultiplier ?? t.pegOverride ?? '—'}`,
@@ -192,6 +189,12 @@ function applyRecommendations(tickers, recommendations, globals, today) {
     }
     const newPeg = Number(rec.peg.toFixed(2));
     const oldPeg = t.pegOverride;
+    // Without a starting value the ±cap below compares against NaN and lets
+    // any number through, so a new ticker's first PEG must be set by hand.
+    if (!Number.isFinite(oldPeg)) {
+      skipped.push({ symbol: t.symbol, reason: '沒有初始 PEG，需人工設定' });
+      continue;
+    }
     const delta  = newPeg - oldPeg;
     const reason = (rec.reason || '').trim();
     const conf   = Number(rec.confidence) || 0;
@@ -220,8 +223,8 @@ function applyRecommendations(tickers, recommendations, globals, today) {
     t.pegRationale = reason;
     t.analysisAssumptions = t.analysisAssumptions || {};
     t.analysisAssumptions.pegMultiplier = newPeg;
-    t.analysisAssumptions.asOf = today;
-    t.analysisAssumptions.source = 'monthly PEG review';
+    // asOf stays the date growth/beta were last reviewed; the PEG has its own
+    // date in pegLastChange. Overwriting it made July numbers look current.
     t.pegHistory = Array.isArray(t.pegHistory) ? t.pegHistory : [];
     t.pegHistory.push({ date: today, peg: newPeg, reason });
     // Keep last 24 entries (2 years of monthly history).
@@ -297,14 +300,17 @@ async function main() {
   const stockCfg = JSON.parse(await readFile(STOCK_CFG_PATH, 'utf-8'));
   const macroCfg = JSON.parse(await readFile(MACRO_CFG_PATH, 'utf-8'));
   const today    = new Date().toISOString().slice(0, 10);
+  // P/S names have no PEG to review. Objects are shared with stockCfg, so the
+  // write-back below still saves every ticker.
+  const tickers  = stockCfg.tickers.filter(t => t.valuationMode !== 'ps');
 
-  console.log(`Fetching 30d news for ${stockCfg.tickers.length} tickers...`);
-  const newsResults = await Promise.allSettled(stockCfg.tickers.map(fetchTickerNews));
+  console.log(`Fetching 30d news for ${tickers.length} tickers...`);
+  const newsResults = await Promise.allSettled(tickers.map(fetchTickerNews));
   const newsByTicker = Object.fromEntries(
-    newsResults.map((r, i) => [stockCfg.tickers[i].symbol, r.status === 'fulfilled' ? r.value : []]),
+    newsResults.map((r, i) => [tickers[i].symbol, r.status === 'fulfilled' ? r.value : []]),
   );
   const totalHeadlines = Object.values(newsByTicker).reduce((sum, arr) => sum + arr.length, 0);
-  console.log(`  collected ${totalHeadlines} headlines across ${stockCfg.tickers.length} tickers`);
+  console.log(`  collected ${totalHeadlines} headlines across ${tickers.length} tickers`);
 
   console.log('Fetching AI capex context from SEC EDGAR...');
   const capexBlock = await fetchCapexContext(macroCfg);
@@ -316,7 +322,7 @@ async function main() {
 
   console.log('Calling DeepSeek for PEG recommendations (JSON mode)...');
   const prompt = buildPrompt({
-    tickers: stockCfg.tickers,
+    tickers,
     newsByTicker,
     capexBlock,
     globals: stockCfg.globals,
@@ -349,7 +355,7 @@ async function main() {
   }
 
   const { changes, skipped } = applyRecommendations(
-    stockCfg.tickers, recommendations, stockCfg.globals, today,
+    tickers, recommendations, stockCfg.globals, today,
   );
 
   // Write back even if no changes — pegHistory is unaffected and JSON is

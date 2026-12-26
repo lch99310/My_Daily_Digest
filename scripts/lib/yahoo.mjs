@@ -2,8 +2,7 @@
 // As of mid-2023 the v7 /quote endpoint requires a crumb cookie and 401s
 // without it. The v8 /chart endpoint is still open and exposes the live
 // quote inside its `meta` block, so we use chart for live prices. quoteSummary
-// v10 is also crumb-gated for many tickers; we catch failures and the caller
-// falls back to cached fundamentals in config/stock-tickers.json.
+// v10 is crumb-gated too, so statements come from fundamentals-timeseries.
 
 const UA = 'Mozilla/5.0 (compatible; finance-digest/1.0)';
 const TIMEOUT = 12_000;
@@ -128,52 +127,72 @@ export async function fetchQuotesResilient(symbols) {
   return symbols.map(s => ok.get(s) || { symbol: s, error: 'all sources failed' });
 }
 
-export async function fetchSummary(symbol, modules) {
-  const m = modules.join(',');
-  const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=${m}`;
-  const data = await getJson(url);
-  return data.quoteSummary?.result?.[0] || {};
-}
+// Financial statements via the fundamentals-timeseries endpoint, which needs no
+// crumb. It replaces quoteSummary v10, which answered 401 for every ticker, so
+// the cards ran on the numbers typed in on 2026-07-19 without anyone noticing.
+// Amounts are trailing twelve months in the REPORTING currency (TSM in TWD,
+// MiniMax in USD), so convert before comparing with a price. Beta and 5-year
+// growth are not available here; those stay reviewed inputs in the config.
+const STATEMENT_FIELDS = {
+  revenue: 'trailingOperatingRevenue',
+  grossProfit: 'trailingGrossProfit',
+  operatingIncome: 'trailingOperatingIncome',
+  netIncome: 'trailingNetIncomeCommonStockholders',
+  normalizedIncome: 'trailingNormalizedIncome',
+  operatingCashFlow: 'trailingOperatingCashFlow',
+  capex: 'trailingCapitalExpenditure',
+  freeCashFlow: 'trailingFreeCashFlow',
+  lastYearRevenue: 'annualOperatingRevenue',
+  shares: 'quarterlyOrdinarySharesNumber',
+  sharesAnnual: 'annualOrdinarySharesNumber',
+};
 
-// Pull as many fundamentals as Yahoo will give us. Each field is best-effort;
-// missing values stay undefined so the caller can blend with cached config.
-export async function fetchFundamentals(symbol) {
-  const out = { symbol };
-
-  try {
-    const summary = await fetchSummary(symbol, [
-      'defaultKeyStatistics',
-      'financialData',
-      'earningsTrend',
-      'price',
-    ]);
-
-    const keyStats   = summary.defaultKeyStatistics || {};
-    const finData    = summary.financialData || {};
-    const earnTrend  = summary.earningsTrend?.trend || [];
-
-    out.eps              = num(keyStats.trailingEps);
-    out.beta             = num(keyStats.beta);
-    out.sharesOutstanding = num(keyStats.sharesOutstanding);
-    out.operatingCashflow = num(finData.operatingCashflow);
-    out.freeCashflow      = num(finData.freeCashflow);
-
-    // earningsTrend includes a "+5y" period with growth.raw as a decimal.
-    const fiveYr = earnTrend.find(t => t.period === '+5y');
-    out.growth5y = num(fiveYr?.growth);
-  } catch (err) {
-    console.warn(`  ${symbol} fundamentals fetch failed: ${err.message}`);
+export function parseStatements(data) {
+  const latest = {};
+  for (const series of data?.timeseries?.result || []) {
+    const type = series.meta?.type?.[0];
+    const points = (series[type] || []).filter(p => Number.isFinite(p?.reportedValue?.raw));
+    if (points.length) latest[type] = points.reduce((a, b) => (b.asOfDate > a.asOfDate ? b : a));
   }
-
+  const revenue = latest[STATEMENT_FIELDS.revenue];
+  if (!revenue) return null;
+  const out = { currency: revenue.currencyCode, asOf: revenue.asOfDate };
+  for (const [key, type] of Object.entries(STATEMENT_FIELDS)) out[key] = latest[type]?.reportedValue.raw;
+  // A trailing figure from an older period than revenue would mix two years.
+  for (const [key, type] of Object.entries(STATEMENT_FIELDS)) {
+    if (type.startsWith('trailing') && latest[type] && latest[type].asOfDate !== out.asOf) out[key] = undefined;
+  }
+  // Some filers have FCF and capex but no operating cash flow line (Unitree).
+  // capex is negative here, so OCF = FCF − capex.
+  if (!Number.isFinite(out.operatingCashFlow)) {
+    const ocf = out.freeCashFlow - out.capex;
+    out.operatingCashFlow = Number.isFinite(ocf) ? ocf : undefined;
+  }
+  out.shares = out.shares ?? out.sharesAnnual;
+  out.lastYearEnd = latest[STATEMENT_FIELDS.lastYearRevenue]?.asOfDate;
   return out;
 }
 
-// Helper — Yahoo wraps numbers as `{ raw, fmt, longFmt }`; pull `.raw`.
-function num(field) {
-  if (field == null) return undefined;
-  if (typeof field === 'number') return Number.isFinite(field) ? field : undefined;
-  if (typeof field === 'object' && Number.isFinite(field.raw)) return field.raw;
-  return undefined;
+export async function fetchStatements(symbol) {
+  const now = Math.floor(Date.now() / 1000);
+  const types = Object.values(STATEMENT_FIELDS).join(',');
+  const s = encodeURIComponent(symbol);
+  const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${s}?symbol=${s}&type=${types}&period1=${now - 3 * 366 * 86_400}&period2=${now}`;
+  const out = parseStatements(await getJson(url));
+  if (!out) throw new Error('no statements');
+  return out;
+}
+
+// Units of each currency per 1 USD. A failed rate is left out, so conversions
+// that need it come back undefined instead of wrong.
+export async function fetchFxPerUsd(currencies) {
+  const wanted = [...new Set(currencies)].filter(c => c && c !== 'USD');
+  const quotes = await fetchQuotes(wanted.map(c => `${c}=X`));
+  const rates = { USD: 1 };
+  wanted.forEach((c, i) => {
+    if (quotes[i].regularMarketPrice > 0) rates[c] = quotes[i].regularMarketPrice;
+  });
+  return rates;
 }
 
 // ^TNX is the 10Y Treasury Yield in percent (e.g. 4.30). Divide by 100 → decimal.

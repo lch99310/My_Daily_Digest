@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // ============================================================================
 // Daily Stock Fair-Price Digest — stock-digest.mjs
-// Pulls live quotes + fundamentals from Yahoo, applies CK three-step formula
+// Pulls live quotes + statements from Yahoo, applies CK three-step formula
 // to compute EPS-based and FCF-based fair prices, attaches recent per-ticker
-// news, delivers via the FinanceDigest Telegram bot.
+// news, delivers via the FinanceDigest Telegram bot. Names without usable
+// earnings (valuationMode 'ps') get a price-to-sales card instead.
+// DRY_RUN=true prints the briefing and sends nothing.
 // ============================================================================
 
 import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
-import { fetchQuotesResilient, fetchFundamentals, fetch10YTreasury } from './lib/yahoo.mjs';
+import { fetchQuotesResilient, fetchQuoteDetail, fetchStatements, fetchFxPerUsd, fetch10YTreasury } from './lib/yahoo.mjs';
+import { convert, listingCurrency, perShare, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
 import { calcFairPriceEPS, calcFairPriceFCF } from './lib/fair-price.mjs';
 import { fetchFeed, dedupeByTitle, filterByAge, sortByDateDesc } from './lib/rss.mjs';
 import { callLLMReliable } from './lib/llm.mjs';
@@ -20,8 +23,9 @@ const BOT_TOKEN       = process.env.FINANCE_TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
 
-if (!BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
-if (!CHAT_ID && !CHANNEL_CHAT_ID) {
+const DRY_RUN = process.env.DRY_RUN === 'true';
+if (!DRY_RUN && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
+if (!DRY_RUN && !CHAT_ID && !CHANNEL_CHAT_ID) {
   console.error('ERROR: at least one of FINANCE_TELEGRAM_CHAT_ID / FINANCE_TELEGRAM_CHANNEL_CHAT_ID is required');
   process.exit(1);
 }
@@ -42,35 +46,27 @@ function pickNumber(...candidates) {
   return undefined;
 }
 
-function fcfPerShareFromYahoo(fund) {
-  if (Number.isFinite(fund?.freeCashflow) && Number.isFinite(fund?.sharesOutstanding) && fund.sharesOutstanding > 0) {
-    return fund.freeCashflow / fund.sharesOutstanding;
-  }
-  if (Number.isFinite(fund?.operatingCashflow) && Number.isFinite(fund?.sharesOutstanding) && fund.sharesOutstanding > 0) {
-    return fund.operatingCashflow / fund.sharesOutstanding;
-  }
-  return undefined;
-}
-
-function mergeParams(ticker, quote, fund, treasury10y, globals) {
+function mergeParams(ticker, quote, st, perUsd, treasury10y, globals) {
   const cache = ticker.cache || {};
   const assumptions = ticker.analysisAssumptions || {};
-  // analysisAssumptions are the manually reviewed investment-model inputs.
-  // They intentionally take precedence over Yahoo's analyst fields so the
-  // daily digest reflects the current supply-chain thesis, not only generic
-  // consensus-growth data. Missing assumption fields still fall through to
-  // live Yahoo fundamentals, then config cache.
-  const pegMult = pickNumber(assumptions.pegMultiplier, ticker.pegOverride, globals.pegMultiplier);
+  // EPS and FCF are facts, so the latest statements win and the monthly cache
+  // is the fallback. Negative values are kept: a loss must show as a loss, not
+  // fall through to an older positive number. Growth, beta and PEG are views
+  // and stay with the reviewed assumptions.
+  const live = perShare(st, { symbol: ticker.symbol, sharesPerUnit: ticker.sharesPerUnit, perUsd });
+  const fromCache = !Number.isFinite(live.eps);
   return {
     price:        pickNumber(quote?.regularMarketPrice, quote?.postMarketPrice),
     prevClose:    pickNumber(quote?.regularMarketPreviousClose),
-    eps:          pickNumber(assumptions.eps, fund?.eps, cache.eps),
-    fcfPerShare:  pickNumber(assumptions.fcfPerShare, fcfPerShareFromYahoo(fund), cache.fcfPerShare),
-    beta:         pickNumber(assumptions.beta, fund?.beta, cache.beta),
-    growth:       pickNumber(assumptions.growth5y, fund?.growth5y, cache.growth5y),
+    eps:          fromCache ? cache.eps : live.eps,
+    fcfPerShare:  fromCache ? cache.fcfPerShare : live.fcfPerShare,
+    fromCache,
+    dataAsOf:     fromCache ? cache.statementsAsOf : live.asOf,
+    beta:         pickNumber(assumptions.beta, cache.beta),
+    growth:       pickNumber(assumptions.growth5y, cache.growth5y),
     riskFree:     pickNumber(assumptions.riskFree, treasury10y, globals.fallbackRiskFree),
     erp:          pickNumber(assumptions.equityRiskPremium, globals.equityRiskPremium),
-    pegMult,
+    pegMult:      pickNumber(assumptions.pegMultiplier, ticker.pegOverride, globals.pegMultiplier),
     horizon:      pickNumber(assumptions.horizonYears, globals.horizonYears),
   };
 }
@@ -119,44 +115,47 @@ function renderScenarioBlock(label, params, currency) {
   const fairFcf = calcFairPriceFCF(params);
   const epsFair = fairEps?.fairToday;
   const fcfFair = fairFcf?.fairToday;
+  const line = (name, today, fair, gap) => {
+    if (!Number.isFinite(today)) return `${name}  無資料`;
+    if (today <= 0) return `${name}  不適用（${name === 'EPS' ? '虧損' : '自由現金流為負'}）`;
+    return `${name}  ${currency} ${money(fair)}  (${pct(gap)})`;
+  };
   const epsGap  = Number.isFinite(epsFair) && Number.isFinite(params.price) ? (params.price - epsFair) / epsFair : NaN;
   const fcfGap  = Number.isFinite(fcfFair) && Number.isFinite(params.price) ? (params.price - fcfFair) / fcfFair : NaN;
   const reqReturn = fairEps?.requiredReturn ?? fairFcf?.requiredReturn;
 
   return [
     label,
-    `EPS  ${currency} ${money(epsFair)}  (${pct(epsGap)})`,
-    `FCF  ${currency} ${money(fcfFair)}  (${pct(fcfGap)})`,
+    line('EPS', params.eps, epsFair, epsGap),
+    line('FCF', params.fcfPerShare, fcfFair, fcfGap),
     `成長 ${pctRaw(params.growth)} · Beta ${num1(params.beta)} · 要求報酬 ${pctRaw(reqReturn)}`,
   ].join('\n');
 }
 
-function renderCard(ticker, params, quote, scenarios) {
-  // Quote epoch → MM-DD label. Yahoo returns regularMarketTime as Unix
-  // seconds; Stooq fills it in too. Fallback to today if missing.
-  let dateLabel = new Date().toISOString().slice(5, 10);
-  if (Number.isFinite(quote?.regularMarketTime)) {
-    dateLabel = new Date(quote.regularMarketTime * 1000).toISOString().slice(5, 10);
-  }
-
-  // Currency: prefer live quote field (Yahoo chart meta.currency), then a
-  // manual override in config (ticker.currency), then USD as default.
-  const currency = (quote?.currency || ticker.currency || 'USD').toUpperCase();
-
-  // Daily change vs previous close. Asian convention: red 🔴 = up, green 🟢 =
-  // down (Telegram HTML mode doesn't allow inline CSS colors, so colored
-  // emojis are the only way to convey direction visually).
-  const change = (Number.isFinite(params.price) && Number.isFinite(params.prevClose) && params.prevClose > 0)
+// Close line shared by both card types. Asian convention: red 🔴 = up, green
+// 🟢 = down (Telegram has no inline colours, so emojis carry the direction).
+function renderPriceLine(params, quote, currency) {
+  // Yahoo's regularMarketTime is Unix seconds; fall back to today if missing.
+  const at = Number.isFinite(quote?.regularMarketTime) ? new Date(quote.regularMarketTime * 1000) : new Date();
+  const change = (Number.isFinite(params.price) && params.prevClose > 0)
     ? (params.price - params.prevClose) / params.prevClose
     : NaN;
   let changeStr = '';
   if (Number.isFinite(change)) {
-    const pct = (change * 100).toFixed(2);
-    if (change > 0)      changeStr = `  🔴 +${pct}%`;
-    else if (change < 0) changeStr = `  🟢 ${pct}%`;
-    else                 changeStr = `  ⚪ 0.00%`;
+    const p = Math.abs(change * 100).toFixed(2);
+    if (p === '0.00')    changeStr = `  ⚪ 0.00%`;
+    else if (change > 0) changeStr = `  🔴 +${p}%`;
+    else                 changeStr = `  🟢 -${p}%`;
   }
-  const priceLine = `收盤 (${dateLabel})  ${currency} ${money(params.price)}${changeStr}`;
+  return `收盤 (${at.toISOString().slice(5, 10)})  ${currency} ${money(params.price)}${changeStr}`;
+}
+
+function renderCard(ticker, params, quote, scenarios) {
+  // Currency: prefer live quote field (Yahoo chart meta.currency), then the
+  // currency of the market the ticker is listed on.
+  const currency = (quote?.currency || listingCurrency(ticker.symbol)).toUpperCase();
+  const priceLine = renderPriceLine(params, quote, currency);
+  const dataLine = `近四季每股  EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}${params.fromCache ? '，今天抓不到，用快取' : ''}）`;
 
   const blocks = [];
   for (const key of ['base', 'bull', 'bear']) {
@@ -167,7 +166,87 @@ function renderCard(ticker, params, quote, scenarios) {
     blocks.push(renderScenarioBlock(label, scenarioParams, currency));
   }
 
-  return `🔹 ${ticker.symbol} — ${ticker.zhName}\n${ticker.description}\n\n${priceLine}\n\n${blocks.join('\n\n')}`;
+  return `🔹 ${ticker.symbol} — ${ticker.zhName}\n${ticker.description}\n\n${priceLine}\n${dataLine}\n\n${blocks.join('\n\n')}`;
+}
+
+// -- Price-to-sales card ----------------------------------------------------
+
+// Everything a P/S card and its peer comparison need for one symbol.
+function psRow(entry, quote, st, perUsd) {
+  const shares = Number.isFinite(entry.sharesM) ? entry.sharesM * 1e6 : st?.shares;
+  const price = quote?.regularMarketPrice;
+  return {
+    entry, price, st, shares,
+    ps: priceToSales({ symbol: entry.symbol, price, shares, st, perUsd }),
+  };
+}
+
+const x1 = n => Number.isFinite(n) ? `${n.toFixed(1)} 倍` : '—';
+
+// Statement amounts in 億 of the listing currency.
+function yi(amount, st, symbol, perUsd) {
+  const v = convert(amount, st?.currency, listingCurrency(symbol), perUsd);
+  if (!Number.isFinite(v)) return '—';
+  const n = v / 1e8;
+  return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1);
+}
+
+function renderPsCard(ticker, quote, detail, row, rows, reference, perUsd, globals) {
+  const cfg = globals.ps;
+  const { st, ps, price } = row;
+  const currency = (quote?.currency || listingCurrency(ticker.symbol)).toUpperCase();
+  const out = [
+    `🔹 ${ticker.symbol} — ${ticker.zhName}`,
+    ticker.description,
+    '',
+    renderPriceLine({ price, prevClose: quote?.regularMarketPreviousClose }, quote, currency),
+  ];
+  if (detail && price > 0) {
+    const fromHigh = pct(price / detail.high52 - 1), fromLow = pct(price / detail.low52 - 1);
+    out.push(`52 週內高點 ${money(detail.high52)}（${fromHigh}）· 低點 ${money(detail.low52)}（${fromLow}）`);
+  }
+  out.push('');
+  if (!st || !Number.isFinite(ps)) {
+    out.push('市銷率  今天算不出（缺報價、財報或匯率）');
+    return out.join('\n');
+  }
+
+  out.push(`市銷率 PS  ${x1(ps)}（市值 ${yi(price * row.shares, { currency: listingCurrency(ticker.symbol) }, ticker.symbol, perUsd)} 億 ${currency}，${ticker.sharesBasis}股數）`);
+  const peers = rows.filter(r => r.entry.psGroup === ticker.psGroup && r.entry.symbol !== ticker.symbol && Number.isFinite(r.ps));
+  const cmp = comparePeers(ps, peers.map(r => r.ps), cfg);
+  if (!cmp) {
+    out.push(`同業比較  沒有可比的上市同業`);
+  } else {
+    const names = peers.map(r => `${r.entry.zhName} ${r.ps.toFixed(0)}`).join('、');
+    out.push(cmp.label
+      ? `同業比較  相對同業${cmp.label}（比中位數 ${x1(cmp.median)} ${pct(cmp.gap)}）`
+      : `同業比較  ${ticker.psGroupName} ${cmp.of} 家中第 ${cmp.rank} 貴；同業不足 ${cfg.minPeers} 家，不給標籤`);
+    out.push(`　　　　  ${names}`);
+  }
+  if (Number.isFinite(reference?.ps)) {
+    out.push(`Google 參考線  股價不變，營收要變成 ${x1(ps / reference.ps)}，PS 才會降到 Google 的 ${reference.ps.toFixed(1)} 倍`);
+  }
+
+  out.push('');
+  out.push(`近四季（財報截至 ${st.asOf}，億 ${currency}）`);
+  const vsYear = st.lastYearRevenue > 0 ? `，是 ${st.lastYearEnd.slice(0, 4)} 全年的 ${x1(st.revenue / st.lastYearRevenue)}` : '';
+  out.push(`營收 ${yi(st.revenue, st, ticker.symbol, perUsd)}${vsYear}`);
+  const margin = !ticker.hideGrossMargin && Number.isFinite(st.grossProfit) ? ` · 毛利率 ${pctRaw(st.grossProfit / st.revenue)}` : '';
+  out.push(`營業利益 ${yi(st.operatingIncome, st, ticker.symbol, perUsd)}${margin}`);
+  out.push(`營運現金流 ${yi(st.operatingCashFlow, st, ticker.symbol, perUsd)} − 資本支出 ${yi(Math.abs(st.capex), st, ticker.symbol, perUsd)} ＝ 自由現金流 ${yi(st.freeCashFlow, st, ticker.symbol, perUsd)}`);
+  if (ticker.marginNote) out.push(ticker.marginNote);
+
+  const { eps } = perShare({ ...st, shares: row.shares }, { symbol: ticker.symbol, perUsd });
+  const ready = readyForFairPrice(st, { price, eps, maxPe: cfg.maxPe });
+  const mark = ok => ok ? '✅' : '❌';
+  const pe = Number.isFinite(ready.pe) ? `（現在 ${ready.pe.toFixed(0)} 倍）` : '（虧損）';
+  out.push('');
+  out.push(`改用合理價的條件  ${mark(ready.operating)} 營業利益為正 · ${mark(ready.cash)} 自由現金流為正 · ${mark(ready.pe <= cfg.maxPe)} 本益比 ≤ ${cfg.maxPe}${pe}`);
+  if (ready.ready) out.push('📢 條件全部達成：請設定成長率、Beta、PEG，改回合理價卡片');
+
+  const ageDays = (Date.now() - Date.parse(ticker.sharesAsOf)) / 86_400_000;
+  if (!(ageDays <= cfg.sharesStaleDays)) out.push(`⚠️ 股數是 ${ticker.sharesAsOf} 的資料，請更新`);
+  return out.join('\n');
 }
 
 function pctRaw(n) {
@@ -199,11 +278,11 @@ async function summarizeNewsBatch(tickers, newsBySymbol) {
   }
   if (blocks.length === 0) return {};
 
-  const prompt = `你是台灣財經編輯。閱讀以下各檔個股「近 24 小時」的英文新聞素材，用繁體中文（台灣用語）為每檔寫一段 2-3 句的精簡總結，重點放在對股價/基本面/產業地位的實際影響。冷靜克制、晚點 LatePost 風格，不要套話、不要驚嘆號、不要附連結。
+  const prompt = `你是台灣財經編輯。閱讀以下各檔個股「近 24 小時」的中英文新聞素材，用繁體中文（台灣用語）為每檔寫一段 2-3 句的精簡總結，重點放在對股價/基本面/產業地位的實際影響。冷靜克制、晚點 LatePost 風格，不要套話、不要驚嘆號、不要附連結。
 
 只能根據下方素材寫：不得加入素材中沒有的數字、事件、日期或產品名稱，不得用你自己的記憶補充。
 
-若該股票的新聞都是無關緊要的雜訊（例如純技術線型、analyst 例行升降評），則該股票的值給 null。
+同名但不是這家公司的新聞要忽略。若該股票的新聞都是無關緊要的雜訊（例如純技術線型、analyst 例行升降評），則該股票的值給 null。
 
 # 新聞素材
 
@@ -216,7 +295,7 @@ ${blocks.join('\n\n')}
 {"NVDA": "公司...影響...", "AMD": null}`;
 
   try {
-    const raw = await callLLMReliable(prompt, { maxTokens: 3000, minContentLength: 50 });
+    const raw = await callLLMReliable(prompt, { maxTokens: 6000, minContentLength: 50, responseFormat: 'json' });
     // Some models still wrap JSON in code fences; strip them.
     const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
     const parsed = JSON.parse(cleaned);
@@ -229,12 +308,11 @@ ${blocks.join('\n\n')}
 
 function renderHealthBlock(params) {
   const missing = [];
-  if (!Number.isFinite(params.eps))         missing.push('EPS');
-  if (!Number.isFinite(params.fcfPerShare)) missing.push('FCF/sh');
   if (!Number.isFinite(params.beta))        missing.push('Beta');
   if (!Number.isFinite(params.growth))      missing.push('5Y growth');
+  if (!Number.isFinite(params.price))       missing.push('股價');
   if (missing.length === 0) return '';
-  return `⚠️ 缺資料 (採 config 快取): ${missing.join('、')}`;
+  return `⚠️ 缺資料: ${missing.join('、')}`;
 }
 
 // -- Telegram delivery -------------------------------------------------------
@@ -259,7 +337,8 @@ async function main() {
   const config = JSON.parse(await readFile(CONFIG_PATH, 'utf-8'));
   const globals = config.globals;
   const tickers = config.tickers;
-  const symbols = tickers.map(t => t.symbol);
+  const psPeers = config.psPeers || [];
+  const symbols = [...tickers, ...psPeers].map(t => t.symbol);
 
   console.log(`Fetching live quotes for ${symbols.length} tickers...`);
   const quotes = await fetchQuotesResilient(symbols);
@@ -268,11 +347,25 @@ async function main() {
   console.log(`  got prices for ${okCount}/${symbols.length} tickers`);
   if (okCount === 0) throw new Error('Could not fetch any live quotes (Yahoo + Stooq both failed)');
 
-  console.log('Fetching fundamentals (best-effort, falls back to config cache)...');
-  const fundResults = await Promise.allSettled(tickers.map(t => fetchFundamentals(t.symbol)));
-  const fundamentalsBySymbol = Object.fromEntries(
-    fundResults.map((r, i) => [tickers[i].symbol, r.status === 'fulfilled' ? r.value : {}]),
-  );
+  console.log('Fetching statements (falls back to config cache)...');
+  const stResults = await Promise.allSettled(symbols.map(s => fetchStatements(s)));
+  const stBySymbol = Object.fromEntries(stResults.map((r, i) => {
+    if (r.status !== 'fulfilled') console.warn(`  ${symbols[i]} statements failed: ${r.reason?.message}`);
+    return [symbols[i], r.status === 'fulfilled' ? r.value : null];
+  }));
+  console.log(`  got statements for ${Object.values(stBySymbol).filter(Boolean).length}/${symbols.length} tickers`);
+  const perUsd = await fetchFxPerUsd([
+    ...symbols.map(listingCurrency),
+    ...Object.values(stBySymbol).map(st => st?.currency),
+  ]);
+  console.log(`  FX per USD: ${JSON.stringify(perUsd)}`);
+
+  const psTickers = tickers.filter(t => t.valuationMode === 'ps');
+  const psRows = [...psTickers, ...psPeers].map(e => psRow(e, quotesBySymbol[e.symbol], stBySymbol[e.symbol], perUsd));
+  const refSymbol = globals.ps?.referenceSymbol;
+  const reference = refSymbol && psRow({ symbol: refSymbol }, quotesBySymbol[refSymbol], stBySymbol[refSymbol], perUsd);
+  const details = await Promise.allSettled(psTickers.map(t => fetchQuoteDetail(t.symbol)));
+  const detailBySymbol = Object.fromEntries(psTickers.map((t, i) => [t.symbol, details[i].value]));
 
   console.log('Fetching 10Y treasury yield...');
   const treasury10y = await fetch10YTreasury();
@@ -289,11 +382,16 @@ async function main() {
   // Google News with `when:2d` window + the ticker's searchKeywords (which
   // are already tuned per-ticker for both the symbol and common company-
   // name aliases). filterByAge still applies a hard 24h cutoff in code.
-  const newsResults = await Promise.allSettled(tickers.map(t => {
-    const keywords = t.searchKeywords || t.symbol;
-    const q = encodeURIComponent(`when:2d ${keywords}`);
-    const url = `https://news.google.com/rss/search?q=${q}&hl=en-US&gl=US&ceid=US:en`;
-    return fetchFeed({ name: t.symbol, url, ua: 'finance-digest/1.0' });
+  // Hong Kong and Shanghai names also search the Chinese edition: English
+  // coverage misses most of their filings and local news.
+  const newsResults = await Promise.allSettled(tickers.map(async t => {
+    const search = (keywords, locale) => fetchFeed({
+      name: t.symbol, ua: 'finance-digest/1.0',
+      url: `https://news.google.com/rss/search?q=${encodeURIComponent(`when:2d ${keywords}`)}&${locale}`,
+    });
+    const feeds = [search(t.searchKeywords || t.symbol, 'hl=en-US&gl=US&ceid=US:en')];
+    if (t.searchKeywordsZh) feeds.push(search(t.searchKeywordsZh, 'hl=zh-CN&gl=CN&ceid=CN:zh-Hans'));
+    return (await Promise.all(feeds)).flat();
   }));
   const newsBySymbol = Object.fromEntries(newsResults.map((r, i) => {
     const items = r.status === 'fulfilled' ? r.value : [];
@@ -320,10 +418,14 @@ async function main() {
 
   const cards = tickers.map(ticker => {
     const quote   = quotesBySymbol[ticker.symbol];
-    const params  = mergeParams(ticker, quote, fundamentalsBySymbol[ticker.symbol], treasury10y, globals);
+    const news    = renderNewsBlock(newsSummaries[ticker.symbol]);
+    if (ticker.valuationMode === 'ps') {
+      const row = psRows.find(r => r.entry === ticker);
+      return [renderPsCard(ticker, quote, detailBySymbol[ticker.symbol], row, psRows, reference, perUsd, globals), news].join('\n\n');
+    }
+    const params  = mergeParams(ticker, quote, stBySymbol[ticker.symbol], perUsd, treasury10y, globals);
     const card    = renderCard(ticker, params, quote, globals.scenarios);
     const peg     = renderPegFooter(ticker, globals);
-    const news    = renderNewsBlock(newsSummaries[ticker.symbol]);
     const health  = renderHealthBlock(params);
     return [card, peg, news, health].filter(Boolean).join('\n\n');
   });
@@ -340,6 +442,7 @@ async function main() {
   await writeFile(OUTPUT_FILE, briefing, 'utf-8');
   console.log(`Briefing written to ${OUTPUT_FILE} (${briefing.length} chars)`);
 
+  if (DRY_RUN) { console.log('\n' + briefing); return; }
   await sendTelegram(briefing);
   console.log('Delivered to Telegram successfully');
 }

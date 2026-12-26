@@ -1,5 +1,5 @@
 {
-  "_doc": "Stock fair-price digest tickers. Daily stock-digest uses analysisAssumptions first for EPS/FCF/growth/beta/PEG when present, then Yahoo live fundamentals, then cache. analysisAssumptions were calibrated from AI supply-chain report v9 (2026-07-19). Monthly cache refresh may still update cache as a raw fundamental reference; monthly PEG review updates pegOverride.",
+  "_doc": "Stock digest tickers. EPS and FCF per share come live from Yahoo statements (fallback: cache, refreshed monthly). analysisAssumptions holds only the reviewed inputs: growth5y, beta and pegMultiplier; asOf is when growth and beta were reviewed. sharesPerUnit = ordinary shares behind one listed unit (ADR ratio). valuationMode 'ps' = not yet profitable: price-to-sales card instead of a fair price; its sharesM is typed by hand because statements lag offerings. psPeers are priced only for comparison and get no card.",
   "globals": {
     "equityRiskPremium": 0.06,
     "pegMultiplier": 1.25,
@@ -32,6 +32,13 @@
       "minConfidence": 0.7,
       "absoluteFloor": 1,
       "absoluteCeiling": 2.5
+    },
+    "ps": {
+      "band": 0.15,
+      "minPeers": 3,
+      "maxPe": 100,
+      "referenceSymbol": "GOOGL",
+      "sharesStaleDays": 120
     }
   },
   "tickers": [
@@ -68,16 +75,33 @@
       ],
       "cache": {
         "beta": 2.12,
-        "eps": 4.43,
-        "fcfPerShare": 2.95,
+        "eps": 9.37,
+        "fcfPerShare": 6.16,
         "growth5y": 0.32,
-        "asOf": "2026-Q1"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-10-31",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 4.43,
+                "to": 9.37,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 2.95,
+                "to": 6.16,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 4.43,
-        "fcfPerShare": 2.95,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.34,
         "beta": 1.9,
         "pegMultiplier": 1.95
@@ -105,16 +129,33 @@
       ],
       "cache": {
         "beta": 1.09,
-        "eps": 8.25,
-        "fcfPerShare": 7.6,
+        "eps": 9.1,
+        "fcfPerShare": 9.36,
         "growth5y": 0.09,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 8.25,
+                "to": 9.1,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 7.6,
+                "to": 9.36,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 8.25,
-        "fcfPerShare": 7.6,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.09,
         "beta": 1.05,
         "pegMultiplier": 1.2
@@ -154,16 +195,33 @@
       ],
       "cache": {
         "beta": 1.24,
-        "eps": 13.12,
-        "fcfPerShare": 2.3,
+        "eps": 10.57,
+        "fcfPerShare": 1.61,
         "growth5y": 0.15,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 13.12,
+                "to": 10.57,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 2.3,
+                "to": 1.61,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-12-01",
-        "source": "monthly PEG review",
-        "eps": 13.12,
-        "fcfPerShare": 2.3,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.15,
         "beta": 1.05,
         "pegMultiplier": 1.55
@@ -197,16 +255,33 @@
       ],
       "cache": {
         "beta": 1.1,
-        "eps": 16.77,
-        "fcfPerShare": 4.98,
+        "eps": 18.7,
+        "fcfPerShare": 8.07,
         "growth5y": 0.15,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 16.77,
+                "to": 18.7,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 4.98,
+                "to": 8.07,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-08-03",
-        "source": "monthly PEG review",
-        "eps": 16.77,
-        "fcfPerShare": 4.98,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.15,
         "beta": 0.95,
         "pegMultiplier": 1.85
@@ -250,20 +325,38 @@
       ],
       "cache": {
         "beta": 1.22,
-        "eps": 7.45,
-        "fcfPerShare": 4.2,
+        "eps": 14.45,
+        "fcfPerShare": 8.52,
         "growth5y": 0.28,
-        "asOf": "2026-06-09"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 7.45,
+                "to": 14.45,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 4.2,
+                "to": 8.52,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 7.45,
-        "fcfPerShare": 4.2,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.28,
         "beta": 1.2,
         "pegMultiplier": 1.8
-      }
+      },
+      "sharesPerUnit": 5
     },
     {
       "symbol": "AVGO",
@@ -287,16 +380,33 @@
       ],
       "cache": {
         "beta": 1.43,
-        "eps": 6,
-        "fcfPerShare": 5.72,
+        "eps": 8.1,
+        "fcfPerShare": 8.25,
         "growth5y": 0.3,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-07-31",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 6,
+                "to": 8.1,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 5.72,
+                "to": 8.25,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 6,
-        "fcfPerShare": 5.72,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.3,
         "beta": 1.35,
         "pegMultiplier": 1.8
@@ -325,16 +435,33 @@
       ],
       "cache": {
         "beta": 1.23,
-        "eps": 27.5,
-        "fcfPerShare": 10.06,
+        "eps": 30.27,
+        "fcfPerShare": 11.2,
         "growth5y": 0.12,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 27.5,
+                "to": 30.27,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 10.06,
+                "to": 11.2,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 27.5,
-        "fcfPerShare": 10.06,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.12,
         "beta": 1.15,
         "pegMultiplier": 1.3
@@ -368,21 +495,39 @@
       ],
       "cache": {
         "beta": 2.03,
-        "eps": 6.95,
-        "fcfPerShare": 3.5,
+        "eps": 18.12,
+        "fcfPerShare": 13.01,
         "growth5y": 0.28,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 6.95,
+                "to": 18.12,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 3.5,
+                "to": 13.01,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-12-01",
-        "source": "monthly PEG review",
-        "eps": 6.95,
-        "fcfPerShare": 3.5,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.28,
         "beta": 2,
         "pegMultiplier": 1.5
       },
-      "pegLastChange": "2026-12-01"
+      "pegLastChange": "2026-12-01",
+      "sharesPerUnit": 0.1
     },
     {
       "symbol": "MU",
@@ -427,16 +572,33 @@
       ],
       "cache": {
         "beta": 2.14,
-        "eps": 44.21,
-        "fcfPerShare": 25,
+        "eps": 75.13,
+        "fcfPerShare": 52.13,
         "growth5y": 0.28,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-08-31",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 44.21,
+                "to": 75.13,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 25,
+                "to": 52.13,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 44.21,
-        "fcfPerShare": 25,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.28,
         "beta": 2.05,
         "pegMultiplier": 1.45
@@ -475,16 +637,33 @@
       ],
       "cache": {
         "beta": 1.95,
-        "eps": 3.02,
-        "fcfPerShare": 4.4,
+        "eps": 4.5,
+        "fcfPerShare": 4.3,
         "growth5y": 0.24,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 3.02,
+                "to": 4.5,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 4.4,
+                "to": 4.3,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 3.02,
-        "fcfPerShare": 4.4,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.24,
         "beta": 1.85,
         "pegMultiplier": 1.75
@@ -518,16 +697,33 @@
       ],
       "cache": {
         "beta": 0.95,
-        "eps": 4.5,
-        "fcfPerShare": 3.2,
+        "eps": 3.51,
+        "fcfPerShare": 3.6,
         "growth5y": 0.08,
-        "asOf": "2026-Q1"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-06-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 4.5,
+                "to": 3.51,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 3.2,
+                "to": 3.6,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
         "asOf": "2026-07-19",
         "source": "AI supply-chain report v9",
-        "eps": 4.5,
-        "fcfPerShare": 3.2,
         "growth5y": 0.08,
         "beta": 0.9,
         "pegMultiplier": 1.25
@@ -561,16 +757,33 @@
       ],
       "cache": {
         "beta": 1.7,
-        "eps": 2,
-        "fcfPerShare": 1.8,
+        "eps": 2.96,
+        "fcfPerShare": 1.92,
         "growth5y": 0.26,
-        "asOf": "2026-06-09"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-07-31",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 2,
+                "to": 2.96,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 1.8,
+                "to": 1.92,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 2,
-        "fcfPerShare": 1.8,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.26,
         "beta": 1.65,
         "pegMultiplier": 1.35
@@ -604,16 +817,33 @@
       ],
       "cache": {
         "beta": 0.85,
-        "eps": 11.2,
-        "fcfPerShare": 9,
+        "eps": 12.02,
+        "fcfPerShare": 5.21,
         "growth5y": 0.07,
-        "asOf": "2026-Q1"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-06-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 11.2,
+                "to": 12.02,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 9,
+                "to": 5.21,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
         "asOf": "2026-07-19",
         "source": "AI supply-chain report v9",
-        "eps": 11.2,
-        "fcfPerShare": 9,
         "growth5y": 0.07,
         "beta": 0.85,
         "pegMultiplier": 1.25
@@ -662,16 +892,33 @@
       ],
       "cache": {
         "beta": 1.55,
-        "eps": 3.1,
-        "fcfPerShare": 2.4,
+        "eps": 5.52,
+        "fcfPerShare": 8.16,
         "growth5y": 0.25,
-        "asOf": "2026-Q1"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 3.1,
+                "to": 5.52,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 2.4,
+                "to": 8.16,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-08-03",
-        "source": "monthly PEG review",
-        "eps": 3.1,
-        "fcfPerShare": 2.4,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.25,
         "beta": 1.45,
         "pegMultiplier": 1.75
@@ -705,16 +952,33 @@
       ],
       "cache": {
         "beta": 2.1,
-        "eps": 2.5,
-        "fcfPerShare": 1.8,
+        "eps": 2.04,
+        "fcfPerShare": 1.38,
         "growth5y": 0.18,
-        "asOf": "2026-Q1"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 2.5,
+                "to": 2.04,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 1.8,
+                "to": 1.38,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
         "asOf": "2026-07-19",
         "source": "AI supply-chain report v9",
-        "eps": 2.5,
-        "fcfPerShare": 1.8,
         "growth5y": 0.18,
         "beta": 1.9,
         "pegMultiplier": 1.5
@@ -743,16 +1007,33 @@
       ],
       "cache": {
         "beta": 2.2,
-        "eps": 1.5,
-        "fcfPerShare": 1.2,
+        "eps": 2.64,
+        "fcfPerShare": 1.97,
         "growth5y": 0.45,
-        "asOf": "2026-06-09"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 1.5,
+                "to": 2.64,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": 1.2,
+                "to": 1.97,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
         "asOf": "2026-07-19",
         "source": "AI supply-chain report v9",
-        "eps": 1.5,
-        "fcfPerShare": 1.2,
         "growth5y": 0.45,
         "beta": 2.1,
         "pegMultiplier": 1.85
@@ -786,16 +1067,33 @@
       ],
       "cache": {
         "beta": 1.22,
-        "eps": -0.09,
-        "fcfPerShare": -1.55,
+        "eps": 0.11,
+        "fcfPerShare": -2.64,
         "growth5y": 0.24,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-06-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": -0.09,
+                "to": 0.11,
+                "flagged": true
+              },
+              "fcfPerShare": {
+                "from": -1.55,
+                "to": -2.64,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-11-01",
-        "source": "monthly PEG review",
-        "eps": 0.08,
-        "fcfPerShare": 0.1,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.24,
         "beta": 1.25,
         "pegMultiplier": 1.4
@@ -824,20 +1122,33 @@
       ],
       "cache": {
         "beta": 1.36,
-        "eps": 0.44,
-        "fcfPerShare": 0.15,
+        "eps": 0.31,
+        "fcfPerShare": null,
         "growth5y": 0.35,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-09-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 0.44,
+                "to": 0.31,
+                "flagged": false
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
         "asOf": "2026-07-19",
         "source": "AI supply-chain report v9",
-        "eps": 0.44,
-        "fcfPerShare": 0.15,
         "growth5y": 0.35,
         "beta": 1.8,
         "pegMultiplier": 1.6
-      }
+      },
+      "sharesPerUnit": 8
     },
     {
       "symbol": "MAQ.AX",
@@ -867,20 +1178,124 @@
       ],
       "cache": {
         "beta": 0.95,
-        "eps": 0.96,
-        "fcfPerShare": 0.4,
+        "eps": 1.25,
+        "fcfPerShare": -5.53,
         "growth5y": 0.15,
-        "asOf": "2026-07-19"
+        "asOf": "2026-12-26",
+        "statementsAsOf": "2026-06-30",
+        "history": [
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 0.96,
+                "to": 1.25,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 0.4,
+                "to": -5.53,
+                "flagged": true
+              }
+            }
+          }
+        ]
       },
       "analysisAssumptions": {
-        "asOf": "2026-08-03",
-        "source": "monthly PEG review",
-        "eps": 0.96,
-        "fcfPerShare": 0.4,
+        "asOf": "2026-07-19",
+        "source": "AI supply-chain report v9",
         "growth5y": 0.15,
         "beta": 0.95,
         "pegMultiplier": 1.45
       }
+    },
+    {
+      "symbol": "ANT",
+      "exchange": "US",
+      "zhName": "Anthropic",
+      "description": "Claude 模型公司，多數營收按用量計價；算力靠長約租用，承諾金額遠大於年營收。",
+      "searchKeywords": "Anthropic (stock OR shares OR revenue OR earnings OR lawsuit OR compute)",
+      "valuationMode": "ps",
+      "psGroup": "llm",
+      "psGroupName": "大模型",
+      "sharesM": 17600,
+      "sharesBasis": "完全稀釋",
+      "sharesAsOf": "2026-12-21",
+      "sharesSource": "Motley Fool 2026-12-21（未核對申報）",
+      "hideGrossMargin": true,
+      "marginNote": "毛利率不列：S-1 沒有單列營收成本；營收含雲端平台全額認列"
+    },
+    {
+      "symbol": "SPCX",
+      "exchange": "US",
+      "zhName": "SpaceX",
+      "description": "Starlink 衛星網路、火箭發射，加上 AI 算力與模型；AI 資料中心讓資本支出遠高於營運現金流。",
+      "searchKeywords": "SpaceX (stock OR shares OR revenue OR earnings OR Starlink OR \"data center\")",
+      "valuationMode": "ps",
+      "psGroup": "space-ai",
+      "psGroupName": "太空＋AI",
+      "sharesM": 14230,
+      "sharesBasis": "完全稀釋",
+      "sharesAsOf": "2026-12-26",
+      "sharesSource": "Tokenomist 估計（未核對申報）"
+    },
+    {
+      "symbol": "2513.HK",
+      "exchange": "HK",
+      "zhName": "智譜",
+      "description": "中國大模型公司（GLM 系列），營收主要來自開放平台與 API；財報為人民幣。",
+      "searchKeywords": "(Zhipu OR \"Z.ai\") (stock OR shares OR revenue OR \"Hong Kong\")",
+      "searchKeywordsZh": "智谱 (股价 OR 港股 OR 收入 OR 解禁 OR 融资)",
+      "valuationMode": "ps",
+      "psGroup": "llm",
+      "psGroupName": "大模型",
+      "sharesM": 487.6,
+      "sharesBasis": "已發行",
+      "sharesAsOf": "2026-12-24",
+      "sharesSource": "市值 2,296.54 億港元 ÷ 471 港元（21 財經）"
+    },
+    {
+      "symbol": "0100.HK",
+      "exchange": "HK",
+      "zhName": "MiniMax",
+      "description": "中國大模型公司，消費端應用與 API 並行；財報為美元。",
+      "searchKeywords": "MiniMax (stock OR shares OR revenue OR \"Hong Kong\")",
+      "searchKeywordsZh": "MiniMax (股价 OR 港股 OR 收入 OR 解禁 OR 融资)",
+      "valuationMode": "ps",
+      "psGroup": "llm",
+      "psGroupName": "大模型",
+      "sharesM": 352.5,
+      "sharesBasis": "已發行",
+      "sharesAsOf": "2026-12-24",
+      "sharesSource": "市值 912.22 億港元 ÷ 258.8 港元（21 財經）"
+    },
+    {
+      "symbol": "688836.SS",
+      "exchange": "CN",
+      "zhName": "宇樹科技",
+      "description": "四足與人形機器人整機廠，科創板上市；已有獲利，但股價相對獲利太高，暫用市銷率。",
+      "searchKeywords": "Unitree (stock OR shares OR revenue OR orders OR humanoid)",
+      "searchKeywordsZh": "宇树科技 (股价 OR 营收 OR 订单 OR 解禁 OR 公告)",
+      "valuationMode": "ps",
+      "psGroup": "robot",
+      "psGroupName": "人形機器人",
+      "sharesM": 404.5,
+      "sharesBasis": "已發行",
+      "sharesAsOf": "2026-10-28",
+      "sharesSource": "市值 2,815 億元 ÷ 695.9 元（新浪財經）"
+    }
+  ],
+  "psPeers": [
+    {
+      "symbol": "9880.HK",
+      "zhName": "優必選",
+      "psGroup": "robot"
+    },
+    {
+      "symbol": "2432.HK",
+      "zhName": "越疆",
+      "psGroup": "robot"
     }
   ]
 }
