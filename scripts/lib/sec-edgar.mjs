@@ -21,9 +21,10 @@ const MIN_GAP_MS = 120;
 let _forbiddenCount = 0;
 const FORBIDDEN_TRIP = 3;
 async function rateLimitWait() {
-  const wait = Math.max(0, _lastCallAt + MIN_GAP_MS - Date.now());
-  if (wait > 0) await new Promise(r => setTimeout(r, wait));
-  _lastCallAt = Date.now();
+  // Reserve the slot before waiting, so parallel callers queue up behind it.
+  const at = Math.max(Date.now(), _lastCallAt + MIN_GAP_MS);
+  _lastCallAt = at;
+  if (at > Date.now()) await new Promise(r => setTimeout(r, at - Date.now()));
 }
 
 const CAPEX_CONCEPTS = [
@@ -446,3 +447,16 @@ export function shortPeriodLabel(end, fp, derived = false) {
 }
 
 export { addMonths, periodKindFor, findNearEnd };
+
+// Every XBRL fact a company has filed. Throws on failure so the caller can say
+// on the card that the check did not happen.
+export async function fetchCompanyFacts(cik) {
+  await rateLimitWait();
+  const url = `https://data.sec.gov/api/xbrl/companyfacts/CIK${String(cik).padStart(10, '0')}.json`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, 'Accept': 'application/json' },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}

@@ -12,8 +12,9 @@ import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
-import { fetchQuotesResilient, fetchQuoteDetail, fetchStatements, fetchFxPerUsd, fetch10YTreasury } from './lib/yahoo.mjs';
+import { fetchQuotesResilient, fetchQuoteDetail, fetchFxPerUsd, fetch10YTreasury } from './lib/yahoo.mjs';
 import { convert, isStaleClose, listingCurrency, perShare, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
+import { fetchVerifiedStatements, describeSource } from './lib/statements.mjs';
 import { LIGHT_LABEL, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 import { fetchFeed, dedupeByTitle, filterByAge, sortByDateDesc } from './lib/rss.mjs';
 import { callLLMReliable } from './lib/llm.mjs';
@@ -62,6 +63,7 @@ function mergeParams(ticker, quote, st, perUsd, treasury10y, globals) {
     eps:          fromCache ? cache.eps : live.eps,
     fcfPerShare:  fromCache ? cache.fcfPerShare : live.fcfPerShare,
     fromCache,
+    sourceNote:   fromCache || !st ? '⚠️ 今天抓不到財報，用快取' : describeSource(st, ticker.symbol),
     dataAsOf:     fromCache ? cache.statementsAsOf : live.asOf,
     beta:         pickNumber(assumptions.beta, cache.beta),
     growth:       pickNumber(assumptions.growth5y, cache.growth5y),
@@ -153,7 +155,8 @@ function renderCard(ticker, params, quote, val, globals) {
     const need = Number.isFinite(val.implied) ? `約 ${(val.implied * 100).toFixed(0)}%` : '超過 100%';
     out.push(`現價要成立，獲利每年需成長${need}（我們假設 ${(params.growth * 100).toFixed(0)}%）`);
   }
-  out.push(`近四季每股 EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}${params.fromCache ? '，今天抓不到，用快取' : ''}）`);
+  out.push(`近四季每股 EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}）`);
+  out.push(`數據來源  ${params.sourceNote}`);
   return out.join('\n');
 }
 
@@ -231,6 +234,7 @@ function renderPsCard(ticker, quote, detail, row, rows, reference, perUsd, globa
   out.push(`營業利益 ${yi(st.operatingIncome, st, ticker.symbol, perUsd)}${margin}`);
   out.push(`營運現金流 ${yi(st.operatingCashFlow, st, ticker.symbol, perUsd)} − 資本支出 ${yi(Math.abs(st.capex), st, ticker.symbol, perUsd)} ＝ 自由現金流 ${yi(st.freeCashFlow, st, ticker.symbol, perUsd)}`);
   if (ticker.marginNote) out.push(ticker.marginNote);
+  out.push(`數據來源  ${describeSource(st, ticker.symbol)}`);
 
   const { eps } = perShare({ ...st, shares: row.shares }, { symbol: ticker.symbol, perUsd });
   const ready = readyForFairPrice(st, { price, eps, maxPe: cfg.maxPe });
@@ -350,12 +354,13 @@ async function main() {
   }
 
   console.log('Fetching statements (falls back to config cache)...');
-  const stResults = await Promise.allSettled(symbols.map(s => fetchStatements(s)));
+  const stResults = await Promise.allSettled([...tickers, ...psPeers].map(fetchVerifiedStatements));
   const stBySymbol = Object.fromEntries(stResults.map((r, i) => {
     if (r.status !== 'fulfilled') console.warn(`  ${symbols[i]} statements failed: ${r.reason?.message}`);
     return [symbols[i], r.status === 'fulfilled' ? r.value : null];
   }));
   console.log(`  got statements for ${Object.values(stBySymbol).filter(Boolean).length}/${symbols.length} tickers`);
+  for (const [s, st] of Object.entries(stBySymbol)) if (st) console.log(`    ${s} ${st.asOf} ${st.source.status} ${(st.source.fields || []).join(',')}`);
   const perUsd = await fetchFxPerUsd([
     ...symbols.map(listingCurrency),
     ...Object.values(stBySymbol).map(st => st?.currency),
