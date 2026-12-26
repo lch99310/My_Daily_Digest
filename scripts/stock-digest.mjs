@@ -14,7 +14,7 @@ import { dirname, resolve } from 'path';
 
 import { fetchQuotesResilient, fetchQuoteDetail, fetchStatements, fetchFxPerUsd, fetch10YTreasury } from './lib/yahoo.mjs';
 import { convert, listingCurrency, perShare, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
-import { calcFairPriceEPS, calcFairPriceFCF } from './lib/fair-price.mjs';
+import { valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 import { fetchFeed, dedupeByTitle, filterByAge, sortByDateDesc } from './lib/rss.mjs';
 import { callLLMReliable } from './lib/llm.mjs';
 import { broadcastTelegram } from './lib/telegram.mjs';
@@ -97,41 +97,6 @@ function money(n) {
   return n.toFixed(2);
 }
 
-// Apply a scenario's lever multipliers. Beta stays constant (systematic risk,
-// not a view variable); growth, PEG-derived P/E, and equity risk premium all
-// move — that's the sell-side scenario framework.
-function applyScenario(params, scenario) {
-  if (!scenario) return params;
-  return {
-    ...params,
-    growth:  Number.isFinite(params.growth)  ? params.growth  * (scenario.growthMult ?? 1) : params.growth,
-    pegMult: Number.isFinite(params.pegMult) ? params.pegMult * (scenario.pegMult    ?? 1) : params.pegMult,
-    erp:     Number.isFinite(params.erp)     ? params.erp     * (scenario.erpMult    ?? 1) : params.erp,
-  };
-}
-
-function renderScenarioBlock(label, params, currency) {
-  const fairEps = calcFairPriceEPS(params);
-  const fairFcf = calcFairPriceFCF(params);
-  const epsFair = fairEps?.fairToday;
-  const fcfFair = fairFcf?.fairToday;
-  const line = (name, today, fair, gap) => {
-    if (!Number.isFinite(today)) return `${name}  無資料`;
-    if (today <= 0) return `${name}  不適用（${name === 'EPS' ? '虧損' : '自由現金流為負'}）`;
-    return `${name}  ${currency} ${money(fair)}  (${pct(gap)})`;
-  };
-  const epsGap  = Number.isFinite(epsFair) && Number.isFinite(params.price) ? (params.price - epsFair) / epsFair : NaN;
-  const fcfGap  = Number.isFinite(fcfFair) && Number.isFinite(params.price) ? (params.price - fcfFair) / fcfFair : NaN;
-  const reqReturn = fairEps?.requiredReturn ?? fairFcf?.requiredReturn;
-
-  return [
-    label,
-    line('EPS', params.eps, epsFair, epsGap),
-    line('FCF', params.fcfPerShare, fcfFair, fcfGap),
-    `成長 ${pctRaw(params.growth)} · Beta ${num1(params.beta)} · 要求報酬 ${pctRaw(reqReturn)}`,
-  ].join('\n');
-}
-
 // Close line shared by both card types. Asian convention: red 🔴 = up, green
 // 🟢 = down (Telegram has no inline colours, so emojis carry the direction).
 function renderPriceLine(params, quote, currency) {
@@ -150,23 +115,56 @@ function renderPriceLine(params, quote, currency) {
   return `收盤 (${at.toISOString().slice(5, 10)})  ${currency} ${money(params.price)}${changeStr}`;
 }
 
-function renderCard(ticker, params, quote, scenarios) {
+// Values and light for one fair-price ticker. Used by the card and overview.
+function valueTicker(ticker, params, globals) {
+  const eps = valueRange(params.eps, params, globals);
+  const fcf = valueRange(params.fcfPerShare, params, globals);
+  return {
+    eps, fcf,
+    light: signalLight({ price: params.price, eps, fcf, cyclical: ticker.cyclical }),
+    implied: impliedGrowth(params.price, params.eps, params, globals),
+  };
+}
+
+const LIGHT_LABEL = { '🟢': '便宜', '🟡': '合理', '⚪': '偏貴或看不準' };
+
+function renderCard(ticker, params, quote, val, globals) {
   // Currency: prefer live quote field (Yahoo chart meta.currency), then the
   // currency of the market the ticker is listed on.
   const currency = (quote?.currency || listingCurrency(ticker.symbol)).toUpperCase();
-  const priceLine = renderPriceLine(params, quote, currency);
-  const dataLine = `近四季每股  EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}${params.fromCache ? '，今天抓不到，用快取' : ''}）`;
-
-  const blocks = [];
-  for (const key of ['base', 'bull', 'bear']) {
-    const s = scenarios[key];
-    if (!s) continue;
-    const label = key === 'base' ? '合理價' : s.label;
-    const scenarioParams = applyScenario(params, s);
-    blocks.push(renderScenarioBlock(label, scenarioParams, currency));
+  // Rough on purpose: whole numbers above 10, so the range is not read as exact.
+  const rough = n => !Number.isFinite(n) ? '—' : n >= 10 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1);
+  const range = (name, today, v) => {
+    if (!Number.isFinite(today)) return `${name}  無資料`;
+    if (today <= 0) return `${name}  不適用（${name === 'EPS' ? '虧損' : '自由現金流為負'}）`;
+    return `${name}  保守 ${rough(v.bear)}｜中間 ${rough(v.base)}｜樂觀 ${rough(v.bull)}`;
+  };
+  const out = [
+    `🔹 ${ticker.symbol} — ${ticker.zhName}`,
+    ticker.description,
+    '',
+    renderPriceLine(params, quote, currency),
+    `${val.light} ${LIGHT_LABEL[val.light]}${ticker.cyclical ? '（循環股，獲利可能在高峰，不亮綠燈）' : ''}`,
+    '',
+    `合理價（${currency}）`,
+    range('EPS', params.eps, val.eps),
+    range('FCF', params.fcfPerShare, val.fcf),
+  ];
+  if (params.eps > 0) {
+    const assumed = Math.min(params.growth, globals.growthCap);
+    const need = Number.isFinite(val.implied) ? `約 ${(val.implied * 100).toFixed(0)}%` : '超過 100%';
+    out.push(`現價要成立，獲利每年需成長${need}（我們假設 ${(assumed * 100).toFixed(0)}%）`);
   }
+  out.push(`近四季每股 EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}${params.fromCache ? '，今天抓不到，用快取' : ''}）`);
+  return out.join('\n');
+}
 
-  return `🔹 ${ticker.symbol} — ${ticker.zhName}\n${ticker.description}\n\n${priceLine}\n${dataLine}\n\n${blocks.join('\n\n')}`;
+// One line per colour at the top, so the lights can be read without scrolling.
+function renderOverview(rows) {
+  return ['🟢', '🟡', '⚪'].map(light => {
+    const names = rows.filter(r => r.val.light === light).map(r => r.ticker.symbol);
+    return `${light} ${LIGHT_LABEL[light]}  ${names.length ? names.join('、') : '無'}`;
+  }).join('\n');
 }
 
 // -- Price-to-sales card ----------------------------------------------------
@@ -414,7 +412,12 @@ async function main() {
     year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
   });
 
-  const header = `📈 每日股票合理價速報\n${today}\n━━━━━━━━━━━━━━━━━━━━`;
+  const fairRows = new Map(tickers.filter(t => t.valuationMode !== 'ps').map(ticker => {
+    const params = mergeParams(ticker, quotesBySymbol[ticker.symbol], stBySymbol[ticker.symbol], perUsd, treasury10y, globals);
+    return [ticker, { ticker, params, val: valueTicker(ticker, params, globals) }];
+  }));
+
+  const header = `📈 每日股票合理價速報\n${today}\n━━━━━━━━━━━━━━━━━━━━\n${renderOverview([...fairRows.values()])}\n▫️ 未獲利，看市銷率  ${tickers.filter(t => t.valuationMode === 'ps').map(t => t.zhName).join('、')}\n━━━━━━━━━━━━━━━━━━━━`;
 
   const cards = tickers.map(ticker => {
     const quote   = quotesBySymbol[ticker.symbol];
@@ -423,8 +426,8 @@ async function main() {
       const row = psRows.find(r => r.entry === ticker);
       return [renderPsCard(ticker, quote, detailBySymbol[ticker.symbol], row, psRows, reference, perUsd, globals), news].join('\n\n');
     }
-    const params  = mergeParams(ticker, quote, stBySymbol[ticker.symbol], perUsd, treasury10y, globals);
-    const card    = renderCard(ticker, params, quote, globals.scenarios);
+    const { params, val } = fairRows.get(ticker);
+    const card    = renderCard(ticker, params, quote, val, globals);
     const peg     = renderPegFooter(ticker, globals);
     const health  = renderHealthBlock(params);
     return [card, peg, news, health].filter(Boolean).join('\n\n');

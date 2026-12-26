@@ -25,7 +25,7 @@
         "erpMult": 1.15
       }
     },
-    "scenarioFootnote": "情境假設：成長 ±30% · P/E 倍數 ±20% · 風險溢酬 ±15%；Beta 優先採用報告重估後的公司風險假設。",
+    "scenarioFootnote": "合理價＝近四季 EPS 成長五年 × 五年後本益比，再折現。成長率最多算 20%、本益比最多 25 倍；保守／樂觀為成長 ±30%、本益比 ±20%（仍受 25 倍上限）。🟢 EPS 和 FCF 都低於保守價 · 🟡 低於 EPS 中間價 · ⚪ 其他。粗估，只看方向。",
     "pegReview": {
       "displayDays": 3,
       "maxMonthlyChange": 0.3,
@@ -39,7 +39,9 @@
       "maxPe": 100,
       "referenceSymbol": "GOOGL",
       "sharesStaleDays": 120
-    }
+    },
+    "growthCap": 0.2,
+    "exitPeCap": 25
   },
   "tickers": [
     {
@@ -527,7 +529,8 @@
         "pegMultiplier": 1.5
       },
       "pegLastChange": "2026-12-01",
-      "sharesPerUnit": 0.1
+      "sharesPerUnit": 0.1,
+      "cyclical": true
     },
     {
       "symbol": "MU",
@@ -602,7 +605,8 @@
         "growth5y": 0.28,
         "beta": 2.05,
         "pegMultiplier": 1.45
-      }
+      },
+      "cyclical": true
     },
     {
       "symbol": "AMD",
@@ -727,7 +731,8 @@
         "growth5y": 0.08,
         "beta": 0.9,
         "pegMultiplier": 1.25
-      }
+      },
+      "cyclical": true
     },
     {
       "symbol": "MRVL",
@@ -847,7 +852,8 @@
         "growth5y": 0.07,
         "beta": 0.85,
         "pegMultiplier": 1.25
-      }
+      },
+      "cyclical": true
     },
     {
       "symbol": "VRT",
@@ -982,7 +988,8 @@
         "growth5y": 0.18,
         "beta": 1.9,
         "pegMultiplier": 1.5
-      }
+      },
+      "cyclical": true
     },
     {
       "symbol": "ALAB",

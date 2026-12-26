@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { parseStatements } from './lib/yahoo.mjs';
 import { listingCurrency, convert, perShare, median, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
+import { calcFairPrice, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 
 const perUsd = { USD: 1, HKD: 8, CNY: 7, TWD: 32 };
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -60,5 +61,22 @@ assert.equal(st.operatingIncome, undefined);
 assert.equal(st.operatingCashFlow, 5);
 assert.equal(st.shares, 11);
 assert.equal(parseStatements({ timeseries: { result: [] } }), null);
+
+// Fair price: caps, light rules, implied growth.
+const G = { growthCap: 0.2, exitPeCap: 25, scenarios: { base: { growthMult: 1, pegMult: 1, erpMult: 1 }, bear: { growthMult: 0.7, pegMult: 0.8, erpMult: 1.15 } } };
+const P = { growth: 0.34, beta: 1, riskFree: 0.04, erp: 0.06, pegMult: 2, horizon: 5 };
+near(valueRange(1, P, G).base, 25 * (1.2 / 1.1) ** 5);
+assert.equal(valueRange(-1, P, G).base, undefined);
+near(calcFairPrice({ ...P, today: 1, growth: 0.1, exitPeCap: 25 }).fairToday, 20);
+const v = { bear: 50, base: 100 };
+assert.equal(signalLight({ price: 40, eps: v, fcf: v }), '🟢');
+assert.equal(signalLight({ price: 40, eps: v, fcf: { bear: 30 } }), '🟡');
+assert.equal(signalLight({ price: 40, eps: v, fcf: {} }), '🟡');
+assert.equal(signalLight({ price: 40, eps: v, fcf: v, cyclical: true }), '🟡');
+assert.equal(signalLight({ price: 101, eps: v, fcf: v }), '⚪');
+assert.equal(signalLight({ price: 40, eps: {}, fcf: v }), '⚪');
+const need = impliedGrowth(20, 1, P, G);
+assert.ok(Math.abs(need - 0.1) < 1e-6);
+assert.equal(impliedGrowth(20, -1, P, G), undefined);
 
 console.log('stock valuation: all checks passed');

@@ -164,6 +164,12 @@ excluded from EPS) and each card shows the statement date; if the fetch fails
 the monthly cache is used and the card says so. Growth, beta and PEG are
 reviewed by hand in `analysisAssumptions`.
 
+- **Fair price:** EPS grown five years times an exit P/E, discounted. Growth
+  counts for at most 20% (`growthCap`) and the exit P/E for at most 25
+  (`exitPeCap`), the same two caps for every ticker. Values are rounded.
+- **Light:** 🟢 price below the conservative value on both EPS and FCF · 🟡 below
+  the middle EPS value · ⚪ neither. Negative or missing FCF, or `cyclical: true`,
+  rules out green.
 - **ADRs** need `sharesPerUnit`, the ordinary shares behind one listed unit
   (TSM 5, SKHY 0.1, HSAI 8).
 - **Not yet profitable** (`valuationMode: "ps"`): the card shows price-to-sales
