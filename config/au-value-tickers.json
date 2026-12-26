@@ -37,7 +37,9 @@
           "bull": 0.12
         },
         "basis": "近四季（截至 2026-09）：淨利 15.6 億（不含一次性）＋折舊 1.95 億－資本支出 1.8 億（美元）",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "cik": "943819",
+        "manual": []
       },
       "fundamentals": {
         "source": "FY26 年報（10-K）",
@@ -65,7 +67,6 @@
       ],
       "valuation": {
         "currency": "NZD",
-        "ownerEarningsM": 168.3,
         "sharesM": 728.06,
         "netCashM": 484.5,
         "cdiRatio": 1,
@@ -75,7 +76,48 @@
           "bull": 0.08
         },
         "basis": "FY26：繼續經營稅後利潤 2.08 億－稅後利息收入 0.21 億＋折舊 0.17 億－Pōkeno 以外資本支出 0.35 億（紐幣）；加回淨現金 4.85 億（已扣 7 月付掉的特別股息）",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "years": [
+          {
+            "end": "2026-06-30",
+            "income": 207.5,
+            "depreciation": 16.9,
+            "capex": 73.5,
+            "cash": 784.5,
+            "adjust": [
+              {
+                "name": "稅後利息收入",
+                "m": -21
+              },
+              {
+                "name": "Pōkeno 買廠後的支出",
+                "m": 38.5
+              }
+            ]
+          }
+        ],
+        "incomeField": "NetIncomeContinuousOperations",
+        "manual": [
+          {
+            "name": "折舊",
+            "note": "對過業績簡報摘要；Yahoo 口徑不同"
+          },
+          {
+            "name": "稅後利息",
+            "note": "由業績簡報推算"
+          },
+          {
+            "name": "買廠支出",
+            "note": "未核對"
+          },
+          {
+            "name": "7 月特別股息 3 億紐幣",
+            "note": "對過新聞稿摘要"
+          }
+        ],
+        "skipCheck": [
+          "depreciation"
+        ]
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -101,7 +143,6 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "AUD",
-        "ownerEarningsM": 2422,
         "sharesM": 1135.56,
         "netCashM": 0,
         "cdiRatio": 1,
@@ -111,7 +152,23 @@
           "bull": 0.08
         },
         "basis": "FY26：淨利 28.7 億＋折舊 18.4 億－資本支出 11.9 億－租約本金 11.0 億",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "years": [
+          {
+            "end": "2026-06-30",
+            "income": 2874,
+            "depreciation": 1844,
+            "capex": 1194,
+            "lease": 1098
+          }
+        ],
+        "incomeField": "NetIncomeCommonStockholders",
+        "manual": [
+          {
+            "name": "租約本金",
+            "note": "對過第三方數據，未對年報"
+          }
+        ]
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -137,7 +194,6 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "AUD",
-        "ownerEarningsM": 722,
         "sharesM": 1344.05,
         "netCashM": 0,
         "cdiRatio": 1,
@@ -147,7 +203,40 @@
           "bull": 0.07
         },
         "basis": "FY26：淨利 10.9 億＋一次性薪資準備 1.65 億＋折舊 19.0 億－資本支出 14.9 億－租約本金 9.4 億",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "years": [
+          {
+            "end": "2026-06-30",
+            "income": 1090,
+            "depreciation": 1898,
+            "capex": 1491,
+            "lease": 940,
+            "adjust": [
+              {
+                "name": "一次性薪資準備（稅後）",
+                "m": 165
+              }
+            ]
+          }
+        ],
+        "incomeField": "NetIncomeCommonStockholders",
+        "manual": [
+          {
+            "name": "折舊",
+            "note": "對過年報摘要；Yahoo 少算銷貨成本裡的部分"
+          },
+          {
+            "name": "租約本金",
+            "note": "對過年報摘要"
+          },
+          {
+            "name": "一次性薪資準備",
+            "note": "對過年報摘要"
+          }
+        ],
+        "skipCheck": [
+          "depreciation"
+        ]
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -181,7 +270,13 @@
           "bull": 0.04
         },
         "basis": "FY26 每股 AFFO 13.04¢（已扣利息、維修和租戶補貼，不再扣負債）",
-        "reviewedAt": "2026-12-18"
+        "reviewedAt": "2026-12-18",
+        "manual": [
+          {
+            "name": "每股 AFFO 13.04 分，截至 2026-06-30",
+            "note": "對過業績簡報摘要"
+          }
+        ]
       },
       "fundamentals": {
         "source": "FY26 年報",
@@ -207,7 +302,6 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "USD",
-        "ownerEarningsM": 7006,
         "sharesM": 5080.16,
         "netCashM": 0,
         "cdiRatio": 1,
@@ -217,7 +311,44 @@
           "bull": 0.05
         },
         "basis": "FY23–FY26 四年平均：淨利（不含一次性）＋折舊－資本支出－租約本金（美元），逐年 106 / 59 / 45 / 70 億",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "years": [
+          {
+            "end": "2023-06-30",
+            "income": 12855.4,
+            "depreciation": 5061,
+            "capex": 6733,
+            "lease": 576
+          },
+          {
+            "end": "2024-06-30",
+            "income": 10055.1,
+            "depreciation": 5295,
+            "capex": 8816,
+            "lease": 656
+          },
+          {
+            "end": "2025-06-30",
+            "income": 9098.5,
+            "depreciation": 5540,
+            "capex": 9398,
+            "lease": 712
+          },
+          {
+            "end": "2026-06-30",
+            "income": 11634.1,
+            "depreciation": 6201,
+            "capex": 9849,
+            "lease": 978
+          }
+        ],
+        "incomeField": "NormalizedIncome",
+        "manual": [
+          {
+            "name": "租約本金",
+            "note": "對過年報摘要"
+          }
+        ]
       },
       "fundamentals": {
         "source": "FY23–FY26 年報",
@@ -241,7 +372,6 @@
       "excludeDividendDates": [],
       "valuation": {
         "currency": "USD",
-        "ownerEarningsM": 7467,
         "sharesM": 1626,
         "netCashM": 0,
         "cdiRatio": 1,
@@ -251,7 +381,44 @@
           "bull": 0.05
         },
         "basis": "2022–2025 四年平均：淨利（不含一次性）＋折舊－資本支出－租約本金（美元），逐年 102 / 87 / 66 / 44 億",
-        "reviewedAt": "2026-12-26"
+        "reviewedAt": "2026-12-26",
+        "years": [
+          {
+            "end": "2022-12-31",
+            "income": 12282.2,
+            "depreciation": 5010,
+            "capex": 6750,
+            "lease": 374
+          },
+          {
+            "end": "2023-12-31",
+            "income": 10910.7,
+            "depreciation": 5334,
+            "capex": 7086,
+            "lease": 426
+          },
+          {
+            "end": "2024-12-31",
+            "income": 10757.6,
+            "depreciation": 5918,
+            "capex": 9621,
+            "lease": 455
+          },
+          {
+            "end": "2025-12-31",
+            "income": 10646.9,
+            "depreciation": 6577,
+            "capex": 12335,
+            "lease": 522
+          }
+        ],
+        "incomeField": "NormalizedIncome",
+        "manual": [
+          {
+            "name": "租約本金",
+            "note": "對過年報摘要，2022 年為推算"
+          }
+        ]
       },
       "fundamentals": {
         "source": "2022–2025 年報",

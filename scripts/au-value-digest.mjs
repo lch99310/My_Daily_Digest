@@ -33,7 +33,9 @@ import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
-import { fetchQuoteDetail } from './lib/yahoo.mjs';
+import { fetchQuoteDetail, fetchAnnual } from './lib/yahoo.mjs';
+import { fetchVerifiedStatements, describeSource } from './lib/statements.mjs';
+import { ownerEarningsM, checkYears, secInputs, describeInputs } from './lib/au-inputs.mjs';
 import { valuePerShare, impliedReturn } from './lib/owner-value.mjs';
 import { isStaleClose } from './lib/fundamentals.mjs';
 import { LIGHT_LABEL } from './lib/fair-price.mjs';
@@ -121,8 +123,38 @@ async function fetchFxRates(currencies) {
   return rates;
 }
 
-function valueTicker(ticker, quote, fx, globals) {
+// Fill in owner earnings and the source lines for one ticker. ResMed comes from
+// its SEC filings; if they cannot be read, the reviewed figure is used and the
+// card says so.
+async function loadInputs(ticker) {
   const v = ticker.valuation;
+  if (!v) return { valuation: null, sources: [] };
+  if (v.cik) {
+    try {
+      const st = await fetchVerifiedStatements({ symbol: ticker.asxCode, cik: v.cik });
+      const auto = secInputs(st, v.sharesM);
+      if (auto) {
+        return {
+          valuation: { ...v, ownerEarningsM: auto.ownerEarningsM, sharesM: auto.sharesM },
+          sources: describeInputs({ secNote: `${describeSource(st, ticker.asxCode)}（財報截至 ${auto.asOf}）` }),
+        };
+      }
+    } catch (err) {
+      console.warn(`  ${ticker.symbol} SEC inputs failed: ${err.message}`);
+    }
+    return { valuation: v, sources: [`⚠️ 今天讀不到 SEC 申報，用 ${v.reviewedAt} 核對過的數字`] };
+  }
+  if (!v.years) return { valuation: v, sources: describeInputs({ manual: v.manual }) };
+  let check = null;
+  try {
+    check = checkYears(v, await fetchAnnual(ticker.symbol, v.incomeField));
+  } catch (err) {
+    console.warn(`  ${ticker.symbol} annual check failed: ${err.message}`);
+  }
+  return { valuation: { ...v, ownerEarningsM: ownerEarningsM(v.years) }, sources: describeInputs({ check, manual: v.manual }) };
+}
+
+function valueTicker(v, quote, fx, globals) {
   if (!v || !v.growth) return null;
   const rate = fx[v.currency];
   if (!(rate > 0)) return { error: `缺 AUD${v.currency} 匯率` };
@@ -285,6 +317,12 @@ function renderCard(r, globals, today) {
     out.push(`<b>價值</b>　保守 ${audShort(val.values.bear)}｜中間 ${audShort(val.values.base)}｜樂觀 ${audShort(val.values.bull)}`);
   }
 
+  if (r.sources?.length) {
+    out.push('');
+    out.push('🔎 <b>數據來源</b>');
+    for (const s of r.sources) out.push(esc(s));
+  }
+
   const f = ticker.fundamentals;
   if (f) {
     out.push('');
@@ -356,11 +394,16 @@ async function main() {
   const newsBySymbol = await fetchNews(tickers);
   const summaries = await summarizeNews(tickers, newsBySymbol, annBySymbol);
 
+  console.log('Checking valuation inputs...');
+  const inputs = await Promise.all(tickers.map(loadInputs));
+  tickers.forEach((t, i) => console.log(`  ${t.symbol} ${inputs[i].sources.join(' | ')}`));
+
   const rows = tickers.map((ticker, i) => {
     const quote = quotes[i];
-    const val = quote && Number.isFinite(quote.price) ? valueTicker(ticker, quote, fx, globals) : null;
+    const val = quote && Number.isFinite(quote.price) ? valueTicker(inputs[i].valuation, quote, fx, globals) : null;
     return {
       ticker, quote, val,
+      sources: inputs[i].sources,
       yld: quote ? dividendYield(ticker, quote) : null,
       results: newResults(ticker, annLists[i]),
       summary: summaries[ticker.symbol] || null,

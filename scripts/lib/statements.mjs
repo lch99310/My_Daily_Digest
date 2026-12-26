@@ -20,6 +20,7 @@ const TAGS = {
   netIncome: ['NetIncomeLoss', 'ProfitLoss'],
   operatingIncome: ['OperatingIncomeLoss'],
   operatingCashFlow: ['NetCashProvidedByUsedInOperatingActivities'],
+  depreciation: ['DepreciationDepletionAndAmortization'],
   capex: ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsToAcquireProductiveAssets'],
 };
 const SHARES_TAG = 'WeightedAverageNumberOfDilutedSharesOutstanding';
@@ -63,6 +64,9 @@ export function parseSecStatements(facts) {
   out.quarterNetIncome = durations(facts, 'NetIncomeLoss', 'USD').find(quarter)?.val;
   out.shares = durations(facts, SHARES_TAG, 'shares').filter(f => f.end === end)
     .sort((a, b) => days(a.start, a.end) - days(b.start, b.end))[0]?.val;
+  const cover = (facts?.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares || [])
+    .filter(f => f.end >= end).sort((a, b) => a.end.localeCompare(b.end));
+  out.coverShares = cover[cover.length - 1]?.val;
   return out;
 }
 
@@ -95,6 +99,7 @@ export function mergeStatements(yahoo, sec, { tolerance = 0.03 } = {}) {
     ...(yahoo || {}), asOf: sec.asOf, currency: 'USD',
     netIncome: sec.netIncome,
     operatingCashFlow: sec.operatingCashFlow,
+    depreciation: sec.depreciation, secCapex: sec.capex, coverShares: sec.coverShares,
   };
   if (samePeriod) {
     merged.revenue = sec.revenue ?? yahoo.revenue;
