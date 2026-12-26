@@ -151,9 +151,8 @@ function renderCard(ticker, params, quote, val, globals) {
     range('FCF', params.fcfPerShare, val.fcf),
   ];
   if (params.eps > 0) {
-    const assumed = Math.min(params.growth, globals.growthCap);
     const need = Number.isFinite(val.implied) ? `約 ${(val.implied * 100).toFixed(0)}%` : '超過 100%';
-    out.push(`現價要成立，獲利每年需成長${need}（我們假設 ${(assumed * 100).toFixed(0)}%）`);
+    out.push(`現價要成立，獲利每年需成長${need}（我們假設 ${(params.growth * 100).toFixed(0)}%）`);
   }
   out.push(`近四季每股 EPS ${money(params.eps)} · FCF ${money(params.fcfPerShare)}（財報截至 ${params.dataAsOf || '不明'}${params.fromCache ? '，今天抓不到，用快取' : ''}）`);
   return out.join('\n');

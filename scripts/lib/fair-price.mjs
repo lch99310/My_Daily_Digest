@@ -26,14 +26,14 @@ export function calcFairPrice({ today, growth, beta, riskFree, erp = 0.06, pegMu
   return _ckDiscount({ today, growth, multiplier, beta, riskFree, erp, horizon });
 }
 
-// Scenario values for one per-share figure. The growth cap applies before the
-// scenario multiplier, the exit P/E cap after it.
+// Scenario values for one per-share figure. Growth is the company's own and is
+// not capped; only the exit P/E is.
 export function valueRange(today, params, globals) {
   const out = {};
   for (const [key, s] of Object.entries(globals.scenarios)) {
     out[key] = calcFairPrice({
       ...params, today,
-      growth: Math.min(params.growth, globals.growthCap) * s.growthMult,
+      growth: params.growth * s.growthMult,
       pegMult: params.pegMult * s.pegMult,
       erp: params.erp * s.erpMult,
       exitPeCap: globals.exitPeCap,

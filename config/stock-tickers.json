@@ -25,7 +25,7 @@
         "erpMult": 1.15
       }
     },
-    "scenarioFootnote": "合理價＝近四季 EPS 成長五年 × 五年後本益比，再折現。成長率最多算 20%、本益比最多 25 倍；保守／樂觀為成長 ±30%、本益比 ±20%（仍受 25 倍上限）。🟢 EPS 和 FCF 都低於保守價 · 🟡 低於 EPS 中間價 · ⚪ 其他。粗估，只看方向。",
+    "scenarioFootnote": "合理價＝近四季 EPS 成長五年 × 五年後本益比，再折現。成長率是我們對各公司的假設，五年後本益比最多 25 倍；保守／樂觀為成長 ±30%、本益比 ±20%（仍受 25 倍上限）。🟢 EPS 和 FCF 都低於保守價 · 🟡 低於 EPS 中間價 · ⚪ 其他。粗估，只看方向。",
     "pegReview": {
       "displayDays": 3,
       "maxMonthlyChange": 0.3,
@@ -40,7 +40,6 @@
       "referenceSymbol": "GOOGL",
       "sharesStaleDays": 120
     },
-    "growthCap": 0.2,
     "exitPeCap": 25
   },
   "tickers": [

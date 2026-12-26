@@ -63,9 +63,9 @@ assert.equal(st.shares, 11);
 assert.equal(parseStatements({ timeseries: { result: [] } }), null);
 
 // Fair price: caps, light rules, implied growth.
-const G = { growthCap: 0.2, exitPeCap: 25, scenarios: { base: { growthMult: 1, pegMult: 1, erpMult: 1 }, bear: { growthMult: 0.7, pegMult: 0.8, erpMult: 1.15 } } };
+const G = { exitPeCap: 25, scenarios: { base: { growthMult: 1, pegMult: 1, erpMult: 1 }, bear: { growthMult: 0.7, pegMult: 0.8, erpMult: 1.15 } } };
 const P = { growth: 0.34, beta: 1, riskFree: 0.04, erp: 0.06, pegMult: 2, horizon: 5 };
-near(valueRange(1, P, G).base, 25 * (1.2 / 1.1) ** 5);
+near(valueRange(1, P, G).base, 25 * (1.34 / 1.1) ** 5);
 assert.equal(valueRange(-1, P, G).base, undefined);
 near(calcFairPrice({ ...P, today: 1, growth: 0.1, exitPeCap: 25 }).fairToday, 20);
 const v = { bear: 50, base: 100 };
