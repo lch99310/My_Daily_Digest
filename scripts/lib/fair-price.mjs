@@ -17,13 +17,48 @@ function _ckDiscount({ today, growth, multiplier, beta, riskFree, erp, horizon }
   return { fairToday, requiredReturn, futureValue, futurePrice, multiplier };
 }
 
-// growth as decimal (0.35 = 35%). PEG-derived P/E = (growth * 100) * pegMult.
-export function calcFairPriceEPS({ eps, growth, beta, riskFree, erp = 0.06, pegMult = 1.25, horizon = 5 }) {
-  const multiplier = (growth * 100) * pegMult;
-  return _ckDiscount({ today: eps, growth, multiplier, beta, riskFree, erp, horizon });
+// growth as decimal (0.35 = 35%). PEG-derived P/E = (growth * 100) * pegMult,
+// at most exitPeCap. Growth is used twice (compounding AND the exit P/E), so
+// without a cap a 34% grower was given 66x earnings five years out.
+// `today` is EPS or FCF per share; null when it is not positive.
+export function calcFairPrice({ today, growth, beta, riskFree, erp = 0.06, pegMult = 1.25, horizon = 5, exitPeCap = Infinity }) {
+  const multiplier = Math.min((growth * 100) * pegMult, exitPeCap);
+  return _ckDiscount({ today, growth, multiplier, beta, riskFree, erp, horizon });
 }
 
-export function calcFairPriceFCF({ fcfPerShare, growth, beta, riskFree, erp = 0.06, pegMult = 1.25, horizon = 5 }) {
-  const multiplier = (growth * 100) * pegMult;
-  return _ckDiscount({ today: fcfPerShare, growth, multiplier, beta, riskFree, erp, horizon });
+// Scenario values for one per-share figure. Growth is the company's own and is
+// not capped; only the exit P/E is.
+export function valueRange(today, params, globals) {
+  const out = {};
+  for (const [key, s] of Object.entries(globals.scenarios)) {
+    out[key] = calcFairPrice({
+      ...params, today,
+      growth: params.growth * s.growthMult,
+      pegMult: params.pegMult * s.pegMult,
+      erp: params.erp * s.erpMult,
+      exitPeCap: globals.exitPeCap,
+    })?.fairToday;
+  }
+  return out;
+}
+
+// EPS sets the colour; FCF can only withhold green. Cyclicals never go green:
+// their P/E is lowest at the earnings peak.
+export function signalLight({ price, eps, fcf, cyclical }) {
+  if (!(price > 0) || !Number.isFinite(eps.base)) return '⚪';
+  if (!cyclical && price <= eps.bear && price <= fcf.bear) return '🟢';
+  return price <= eps.base ? '🟡' : '⚪';
+}
+
+// Yearly growth at which the base-case value equals today's price.
+export function impliedGrowth(price, today, params, globals) {
+  if (!(price > 0) || !(today > 0)) return undefined;
+  const value = g => calcFairPrice({ ...params, today, growth: g, exitPeCap: globals.exitPeCap })?.fairToday;
+  let lo = 0.001, hi = 1;
+  if (!(value(hi) >= price)) return undefined;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (value(mid) < price) lo = mid; else hi = mid;
+  }
+  return hi;
 }

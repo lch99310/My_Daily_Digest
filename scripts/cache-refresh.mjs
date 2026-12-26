@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // ============================================================================
 // Monthly Cache Refresh — cache-refresh.mjs
-// Pulls fresh EPS / FCF / Beta / 5Y growth from Yahoo for each ticker and
-// writes back to config/stock-tickers.json.cache.
+// Pulls fresh trailing EPS / FCF per share from Yahoo's statements for each
+// ticker and writes back to config/stock-tickers.json.cache. The daily digest
+// reads live statements first; this cache is its fallback and what the PEG
+// review sees. Beta and 5Y growth are reviewed inputs, not refreshed here.
+// DRY_RUN=true updates the config file but sends nothing to Telegram.
 //
 // Philosophy (sell-side style, not bouncer style):
 //   - Always apply Yahoo's fresh value when it's available and physically
@@ -18,15 +21,17 @@ import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
-import { fetchFundamentals } from './lib/yahoo.mjs';
+import { fetchStatements, fetchFxPerUsd } from './lib/yahoo.mjs';
+import { listingCurrency, perShare } from './lib/fundamentals.mjs';
 import { telegramApiWithRetry } from './lib/telegram.mjs';
 
 const BOT_TOKEN       = process.env.FINANCE_TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
 
-if (!BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
-if (!CHAT_ID && !CHANNEL_CHAT_ID) {
+const DRY_RUN = process.env.DRY_RUN === 'true';
+if (!DRY_RUN && !BOT_TOKEN) { console.error('ERROR: FINANCE_TELEGRAM_BOT_TOKEN is required'); process.exit(1); }
+if (!DRY_RUN && !CHAT_ID && !CHANNEL_CHAT_ID) {
   console.error('ERROR: at least one of FINANCE_TELEGRAM_CHAT_ID / FINANCE_TELEGRAM_CHANNEL_CHAT_ID is required');
   process.exit(1);
 }
@@ -119,27 +124,15 @@ const FIELD_LABEL = {
   growth5y:    '成長',
 };
 
-async function refreshTicker(ticker, today) {
-  const fund = await fetchFundamentals(ticker.symbol);
-
-  const fcfPerShareNew = (Number.isFinite(fund.freeCashflow) && Number.isFinite(fund.sharesOutstanding) && fund.sharesOutstanding > 0)
-    ? fund.freeCashflow / fund.sharesOutstanding
-    : (Number.isFinite(fund.operatingCashflow) && Number.isFinite(fund.sharesOutstanding) && fund.sharesOutstanding > 0)
-      ? fund.operatingCashflow / fund.sharesOutstanding
-      : undefined;
-
-  const candidates = {
-    eps:         fund.eps,
-    fcfPerShare: fcfPerShareNew,
-    beta:        fund.beta,
-    growth5y:    fund.growth5y,
-  };
+async function refreshTicker(ticker, st, perUsd, today) {
+  const fresh = perShare(st, { symbol: ticker.symbol, sharesPerUnit: ticker.sharesPerUnit, perUsd });
+  const candidates = { eps: fresh.eps, fcfPerShare: fresh.fcfPerShare };
 
   const cache = ticker.cache;
   const applied = {};     // field → { old, new, flag }
   const rejected = [];    // [{ field, attempted, reason }]
 
-  for (const field of ['eps', 'fcfPerShare', 'beta', 'growth5y']) {
+  for (const field of ['eps', 'fcfPerShare']) {
     const newRaw = candidates[field];
     const oldVal = cache[field];
     const verdict = evaluateChange(field, oldVal, newRaw);
@@ -156,6 +149,7 @@ async function refreshTicker(ticker, today) {
   if (Object.keys(applied).length > 0) {
     for (const [field, { new: v }] of Object.entries(applied)) cache[field] = v;
     cache.asOf = today;
+    cache.statementsAsOf = fresh.asOf;
     cache.history = Array.isArray(cache.history) ? cache.history : [];
     cache.history.push({
       date: today,
@@ -202,8 +196,18 @@ async function main() {
   const cfg = JSON.parse(await readFile(CFG_PATH, 'utf-8'));
   const today = new Date().toISOString().slice(0, 10);
 
-  console.log(`Refreshing cache for ${cfg.tickers.length} tickers...`);
-  const results = await Promise.allSettled(cfg.tickers.map(t => refreshTicker(t, today)));
+  // P/S names carry no fair-price inputs, so there is nothing to cache.
+  const tickers = cfg.tickers.filter(t => t.valuationMode !== 'ps');
+  console.log(`Refreshing cache for ${tickers.length} tickers...`);
+  const statements = await Promise.allSettled(tickers.map(t => fetchStatements(t.symbol)));
+  const perUsd = await fetchFxPerUsd([
+    ...tickers.map(t => listingCurrency(t.symbol)),
+    ...statements.map(r => r.value?.currency),
+  ]);
+  const results = await Promise.allSettled(tickers.map(async (t, i) => {
+    if (statements[i].status !== 'fulfilled') throw statements[i].reason;
+    return refreshTicker(t, statements[i].value, perUsd, today);
+  }));
 
   const normalUpdates = [];   // applied with no flag
   const flaggedUpdates = [];  // applied with flag (large change)
@@ -211,7 +215,7 @@ async function main() {
   const failed = [];          // exception (Yahoo unreachable, etc.)
 
   for (let i = 0; i < results.length; i++) {
-    const t = cfg.tickers[i];
+    const t = tickers[i];
     const r = results[i];
     if (r.status !== 'fulfilled') {
       failed.push({ symbol: t.symbol, reason: r.reason?.message || 'unknown' });
@@ -274,6 +278,7 @@ async function main() {
   parts.push('');
   parts.push('<i>flag 標記只是提醒，cache 已寫入。如數值看起來不對請手動 revert config。PEG review 將以新 cache 跑判斷。</i>');
 
+  if (DRY_RUN) { console.log(parts.join('\n\n')); return; }
   await sendTelegram(parts.join('\n\n'), 'HTML');
   console.log('Telegram summary sent.');
 }
