@@ -159,11 +159,15 @@ the whole budget goes to the answer. All digests use `deepseek-v4-flash`.
 
 `stock-digest.mjs` sends one card per ticker in `config/stock-tickers.json`, in
 the currency of the market it is listed on. EPS and free cash flow per share
-come live from Yahoo's statements (trailing four quarters, one-off items
-excluded from EPS) and each card shows the statement date; if the fetch fails
+are trailing four quarters, one-off items excluded from EPS, and each card
+shows the statement date and source; if the fetch fails
 the monthly cache is used and the card says so. Growth, beta and PEG are
 reviewed by hand in `analysisAssumptions`.
 
+- **Sources** (`scripts/lib/statements.mjs`): tickers with a `cik` use SEC filings
+  and are compared with Yahoo every day; net profit or operating cash flow more
+  than 3% apart shows ⚠️. When the filing is newer than Yahoo it is used at
+  once. Others are marked 僅 Yahoo. Old statements are flagged.
 - **Fair price:** EPS grown five years times an exit P/E, discounted. Growth
   is each company's own assumption; the exit P/E is at most 25 (`exitPeCap`)
   for every ticker, so growth is not counted twice. Values are rounded.

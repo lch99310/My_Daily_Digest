@@ -1,5 +1,5 @@
 {
-  "_doc": "Stock digest tickers. EPS and FCF per share come live from Yahoo statements (fallback: cache, refreshed monthly). analysisAssumptions holds only the reviewed inputs: growth5y, beta and pegMultiplier; asOf is when growth and beta were reviewed. sharesPerUnit = ordinary shares behind one listed unit (ADR ratio). valuationMode 'ps' = not yet profitable: price-to-sales card instead of a fair price; its sharesM is typed by hand because statements lag offerings. psPeers are priced only for comparison and get no card.",
+  "_doc": "Stock digest tickers. EPS and FCF per share come live from SEC filings for names with a cik (US filers) and from Yahoo otherwise (fallback: cache, refreshed monthly). analysisAssumptions holds only the reviewed inputs: growth5y, beta and pegMultiplier; asOf is when growth and beta were reviewed. sharesPerUnit = ordinary shares behind one listed unit (ADR ratio). valuationMode 'ps' = not yet profitable: price-to-sales card instead of a fair price; its sharesM is typed by hand because statements lag offerings. psPeers are priced only for comparison and get no card.",
   "globals": {
     "equityRiskPremium": 0.06,
     "pegMultiplier": 1.25,
@@ -106,7 +106,8 @@
         "growth5y": 0.34,
         "beta": 1.9,
         "pegMultiplier": 1.95
-      }
+      },
+      "cik": "1045810"
     },
     {
       "symbol": "AAPL",
@@ -161,7 +162,8 @@
         "beta": 1.05,
         "pegMultiplier": 1.2
       },
-      "pegLastChange": "2026-11-01"
+      "pegLastChange": "2026-11-01",
+      "cik": "320193"
     },
     {
       "symbol": "GOOGL",
@@ -226,7 +228,8 @@
         "growth5y": 0.15,
         "beta": 1.05,
         "pegMultiplier": 1.55
-      }
+      },
+      "cik": "1652044"
     },
     {
       "symbol": "MSFT",
@@ -286,7 +289,8 @@
         "growth5y": 0.15,
         "beta": 0.95,
         "pegMultiplier": 1.85
-      }
+      },
+      "cik": "789019"
     },
     {
       "symbol": "TSM",
@@ -381,11 +385,11 @@
       ],
       "cache": {
         "beta": 1.43,
-        "eps": 8.1,
-        "fcfPerShare": 8.25,
+        "eps": 9.31,
+        "fcfPerShare": 9.27,
         "growth5y": 0.3,
         "asOf": "2026-12-26",
-        "statementsAsOf": "2026-07-31",
+        "statementsAsOf": "2026-11-01",
         "history": [
           {
             "date": "2026-12-26",
@@ -402,6 +406,22 @@
                 "flagged": false
               }
             }
+          },
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 8.1,
+                "to": 9.31,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 8.25,
+                "to": 9.27,
+                "flagged": false
+              }
+            }
           }
         ]
       },
@@ -412,7 +432,8 @@
         "beta": 1.35,
         "pegMultiplier": 1.8
       },
-      "pegLastChange": "2026-11-01"
+      "pegLastChange": "2026-11-01",
+      "cik": "1730168"
     },
     {
       "symbol": "META",
@@ -467,7 +488,8 @@
         "beta": 1.15,
         "pegMultiplier": 1.3
       },
-      "pegLastChange": "2026-11-01"
+      "pegLastChange": "2026-11-01",
+      "cik": "1326801"
     },
     {
       "symbol": "SKHY",
@@ -574,11 +596,11 @@
       ],
       "cache": {
         "beta": 2.14,
-        "eps": 75.13,
-        "fcfPerShare": 52.13,
+        "eps": 110.77,
+        "fcfPerShare": 79.39,
         "growth5y": 0.28,
         "asOf": "2026-12-26",
-        "statementsAsOf": "2026-08-31",
+        "statementsAsOf": "2026-12-03",
         "history": [
           {
             "date": "2026-12-26",
@@ -595,6 +617,22 @@
                 "flagged": true
               }
             }
+          },
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 75.13,
+                "to": 110.77,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 52.13,
+                "to": 79.39,
+                "flagged": false
+              }
+            }
           }
         ]
       },
@@ -605,7 +643,8 @@
         "beta": 2.05,
         "pegMultiplier": 1.45
       },
-      "cyclical": true
+      "cyclical": true,
+      "cik": "723125"
     },
     {
       "symbol": "AMD",
@@ -670,7 +709,8 @@
         "growth5y": 0.24,
         "beta": 1.85,
         "pegMultiplier": 1.75
-      }
+      },
+      "cik": "2488"
     },
     {
       "symbol": "MRVL",
@@ -700,11 +740,11 @@
       ],
       "cache": {
         "beta": 1.7,
-        "eps": 2.96,
-        "fcfPerShare": 1.92,
+        "eps": 1.55,
+        "fcfPerShare": 1.97,
         "growth5y": 0.26,
         "asOf": "2026-12-26",
-        "statementsAsOf": "2026-07-31",
+        "statementsAsOf": "2026-10-31",
         "history": [
           {
             "date": "2026-12-26",
@@ -721,6 +761,22 @@
                 "flagged": false
               }
             }
+          },
+          {
+            "date": "2026-12-26",
+            "source": "yahoo",
+            "changes": {
+              "eps": {
+                "from": 2.96,
+                "to": 1.55,
+                "flagged": false
+              },
+              "fcfPerShare": {
+                "from": 1.92,
+                "to": 1.97,
+                "flagged": false
+              }
+            }
           }
         ]
       },
@@ -730,7 +786,8 @@
         "growth5y": 0.26,
         "beta": 1.65,
         "pegMultiplier": 1.35
-      }
+      },
+      "cik": "1835632"
     },
     {
       "symbol": "VRT",
@@ -805,7 +862,8 @@
         "growth5y": 0.25,
         "beta": 1.45,
         "pegMultiplier": 1.75
-      }
+      },
+      "cik": "1674101"
     },
     {
       "symbol": "FCX",
@@ -866,7 +924,8 @@
         "beta": 1.9,
         "pegMultiplier": 1.5
       },
-      "cyclical": true
+      "cyclical": true,
+      "cik": "831259"
     },
     {
       "symbol": "ALAB",
@@ -921,7 +980,8 @@
         "growth5y": 0.45,
         "beta": 2.1,
         "pegMultiplier": 1.85
-      }
+      },
+      "cik": "1736297"
     },
     {
       "symbol": "NXT.AX",
@@ -1108,7 +1168,8 @@
       "sharesAsOf": "2026-12-21",
       "sharesSource": "Motley Fool 2026-12-21（未核對申報）",
       "hideGrossMargin": true,
-      "marginNote": "毛利率不列：S-1 沒有單列營收成本；營收含雲端平台全額認列"
+      "marginNote": "毛利率不列：S-1 沒有單列營收成本；營收含雲端平台全額認列",
+      "cik": "2130357"
     },
     {
       "symbol": "SPCX",
@@ -1122,7 +1183,8 @@
       "sharesM": 14230,
       "sharesBasis": "完全稀釋",
       "sharesAsOf": "2026-12-26",
-      "sharesSource": "Tokenomist 估計（未核對申報）"
+      "sharesSource": "Tokenomist 估計（未核對申報）",
+      "cik": "1181412"
     },
     {
       "symbol": "2513.HK",

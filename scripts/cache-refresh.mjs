@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ============================================================================
 // Monthly Cache Refresh — cache-refresh.mjs
-// Pulls fresh trailing EPS / FCF per share from Yahoo's statements for each
+// Pulls fresh trailing EPS / FCF per share from the latest statements for each
 // ticker and writes back to config/stock-tickers.json.cache. The daily digest
 // reads live statements first; this cache is its fallback and what the PEG
 // review sees. Beta and 5Y growth are reviewed inputs, not refreshed here.
@@ -21,7 +21,8 @@ import { readFile, writeFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { dirname, resolve } from 'path';
 
-import { fetchStatements, fetchFxPerUsd } from './lib/yahoo.mjs';
+import { fetchFxPerUsd } from './lib/yahoo.mjs';
+import { fetchVerifiedStatements } from './lib/statements.mjs';
 import { listingCurrency, perShare } from './lib/fundamentals.mjs';
 import { telegramApiWithRetry } from './lib/telegram.mjs';
 
@@ -199,7 +200,7 @@ async function main() {
   // P/S names carry no fair-price inputs, so there is nothing to cache.
   const tickers = cfg.tickers.filter(t => t.valuationMode !== 'ps');
   console.log(`Refreshing cache for ${tickers.length} tickers...`);
-  const statements = await Promise.allSettled(tickers.map(t => fetchStatements(t.symbol)));
+  const statements = await Promise.allSettled(tickers.map(fetchVerifiedStatements));
   const perUsd = await fetchFxPerUsd([
     ...tickers.map(t => listingCurrency(t.symbol)),
     ...statements.map(r => r.value?.currency),

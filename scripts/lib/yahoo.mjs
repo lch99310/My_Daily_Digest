@@ -143,6 +143,7 @@ const STATEMENT_FIELDS = {
   capex: 'trailingCapitalExpenditure',
   freeCashFlow: 'trailingFreeCashFlow',
   lastYearRevenue: 'annualOperatingRevenue',
+  quarterNetIncome: 'quarterlyNetIncomeCommonStockholders',
   shares: 'quarterlyOrdinarySharesNumber',
   sharesAnnual: 'annualOrdinarySharesNumber',
 };

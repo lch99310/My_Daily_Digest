@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { parseStatements } from './lib/yahoo.mjs';
 import { isStaleClose, listingCurrency, convert, perShare, median, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
+import { parseSecStatements, mergeStatements, describeSource } from './lib/statements.mjs';
 import { calcFairPrice, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 
 const perUsd = { USD: 1, HKD: 8, CNY: 7, TWD: 32 };
@@ -85,5 +86,32 @@ const ago = h => now / 1000 - h * 3600;
 assert.equal(isStaleClose([ago(15), ago(39), undefined], 30, now), false);
 assert.equal(isStaleClose([ago(39)], 30, now), true);
 assert.equal(isStaleClose([undefined], 30, now), false);
+
+// SEC: trailing year = last fiscal year + year to date − year-ago stretch.
+const fact = (start, end, val, filed = '2026-11-01') => ({ start, end, val, filed });
+const flow = (fy, ytd, prior) => ({ units: { USD: [fact('2025-01-01', '2025-12-31', fy), fact('2026-01-01', '2026-09-27', ytd), fact('2025-01-01', '2025-09-28', prior)] } });
+const secFacts = { facts: { 'us-gaap': {
+  NetIncomeLoss: flow(100, 90, 70), NetCashProvidedByUsedInOperatingActivities: flow(200, 180, 150),
+  PaymentsToAcquirePropertyPlantAndEquipment: flow(40, 30, 20),
+  Revenues: flow(1000, 900, 700), RevenueFromContractWithCustomerExcludingAssessedTax: flow(900, 800, 650),
+  WeightedAverageNumberOfDilutedSharesOutstanding: { units: { shares: [fact('2026-06-29', '2026-09-27', 11), fact('2026-01-01', '2026-09-27', 10)] } },
+} } };
+const sec = parseSecStatements(secFacts);
+assert.deepEqual([sec.asOf, sec.netIncome, sec.operatingCashFlow, sec.capex, sec.revenue, sec.shares], ['2026-09-27', 120, 230, 50, 1200, 11]);
+const yh = { currency: 'USD', asOf: '2026-09-30', netIncome: 120, operatingCashFlow: 230, normalizedIncome: 110, revenue: 1190, shares: 12, freeCashFlow: 1 };
+const ok = mergeStatements(yh, sec);
+assert.deepEqual([ok.source.status, ok.asOf, ok.normalizedIncome, ok.freeCashFlow, ok.shares], ['checked', '2026-09-27', 110, 180, 12]);
+assert.deepEqual(mergeStatements({ ...yh, netIncome: 130 }, sec).source, { status: 'mismatch', fields: ['淨利'] });
+const newer = mergeStatements({ ...yh, asOf: '2026-06-30' }, sec);
+assert.deepEqual([newer.source.status, newer.normalizedIncome, newer.netIncome, newer.shares], ['sec', undefined, 120, 11]);
+assert.equal(mergeStatements(yh, null).source.status, 'yahoo');
+assert.equal(mergeStatements({ ...yh, asOf: '2026-12-31' }, sec).source.status, 'yahoo');
+assert.equal(mergeStatements(null, null), null);
+const young = { currency: 'USD', asOf: '2026-09-27', quarterNetIncome: 44 };
+assert.equal(mergeStatements({ ...yh, quarterNetIncome: 44 }, young).source.status, 'checked');
+assert.equal(mergeStatements({ ...yh, quarterNetIncome: 50 }, young).source.status, 'mismatch');
+const at = Date.parse('2027-04-01');
+assert.match(describeSource(ok, 'NVDA', at), /可能不是最新/);
+assert.doesNotMatch(describeSource({ ...ok, source: { status: 'yahoo' } }, 'NXT.AX', at), /可能不是最新/);
 
 console.log('stock valuation: all checks passed');
