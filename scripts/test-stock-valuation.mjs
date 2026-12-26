@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { parseStatements } from './lib/yahoo.mjs';
 import { isStaleClose, listingCurrency, convert, perShare, median, priceToSales, comparePeers, readyForFairPrice } from './lib/fundamentals.mjs';
 import { parseSecStatements, mergeStatements, describeSource } from './lib/statements.mjs';
+import { ownerEarningsM, checkYears, secInputs, describeInputs } from './lib/au-inputs.mjs';
 import { calcFairPrice, valueRange, signalLight, impliedGrowth } from './lib/fair-price.mjs';
 
 const perUsd = { USD: 1, HKD: 8, CNY: 7, TWD: 32 };
@@ -113,5 +114,20 @@ assert.equal(mergeStatements({ ...yh, quarterNetIncome: 50 }, young).source.stat
 const at = Date.parse('2027-04-01');
 assert.match(describeSource(ok, 'NVDA', at), /可能不是最新/);
 assert.doesNotMatch(describeSource({ ...ok, source: { status: 'yahoo' } }, 'NXT.AX', at), /可能不是最新/);
+
+// AU inputs: owner earnings from parts, daily check against Yahoo.
+const yr = { end: '2026-06-30', income: 100, depreciation: 50, capex: 40, lease: 10, adjust: [{ m: 5 }] };
+near(ownerEarningsM([yr]), 105);
+near(ownerEarningsM([yr, { end: '2025-06-30', income: 50, depreciation: 50, capex: 45 }]), 80);
+const ref = { '2026-06-30': { income: 101e6, depreciation: 50e6, capex: -60e6 } };
+const chk = checkYears({ years: [yr], sharesM: 10 }, ref);
+assert.deepEqual([chk.checked, chk.bad, chk.missing, chk.newer], [['淨利', '折舊'], ['2026 資本支出'], ['股數'], null]);
+assert.deepEqual(checkYears({ years: [yr], skipCheck: ['capex'] }, ref).bad, []);
+assert.equal(checkYears({ years: [yr] }, { ...ref, '2027-06-30': { income: 1 } }).newer, '2027-06-30');
+assert.match(describeInputs({ check: null })[0], /連不到/);
+const rmd = { source: { status: 'checked' }, asOf: 'x', normalizedIncome: 100e6, netIncome: 120e6, depreciation: 20e6, secCapex: 10e6, coverShares: 5e6 };
+assert.deepEqual(secInputs(rmd, 9), { ownerEarningsM: 110, sharesM: 5, asOf: 'x' });
+assert.equal(secInputs({ ...rmd, source: { status: 'yahoo' } }, 9), null);
+assert.equal(secInputs({ ...rmd, depreciation: undefined }, 9), null);
 
 console.log('stock valuation: all checks passed');

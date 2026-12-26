@@ -184,6 +184,26 @@ export async function fetchStatements(symbol) {
   return out;
 }
 
+// Annual figures by fiscal year end, for checking hand-typed inputs. `income`
+// picks which profit line the typed figure follows.
+export async function fetchAnnual(symbol, income = 'NetIncomeCommonStockholders') {
+  const fields = { income, depreciation: 'ReconciledDepreciation', capex: 'CapitalExpenditure', cash: 'CashAndCashEquivalents', shares: 'OrdinarySharesNumber' };
+  const now = Math.floor(Date.now() / 1000);
+  const s = encodeURIComponent(symbol);
+  const types = Object.values(fields).map(f => `annual${f}`).join(',');
+  const data = await getJson(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${s}?symbol=${s}&type=${types}&period1=${now - 6 * 366 * 86_400}&period2=${now}`);
+  const out = {};
+  for (const series of data?.timeseries?.result || []) {
+    const type = series.meta?.type?.[0];
+    const key = Object.keys(fields).find(k => `annual${fields[k]}` === type);
+    for (const p of series[type] || []) {
+      if (Number.isFinite(p?.reportedValue?.raw)) (out[p.asOfDate] ??= {})[key] = p.reportedValue.raw;
+    }
+  }
+  if (Object.keys(out).length === 0) throw new Error('no annual statements');
+  return out;
+}
+
 // Units of each currency per 1 USD. A failed rate is left out, so conversions
 // that need it come back undefined instead of wrong.
 export async function fetchFxPerUsd(currencies) {

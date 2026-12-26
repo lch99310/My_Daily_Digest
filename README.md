@@ -202,6 +202,11 @@ terminal growth rate is min(3%, g). Everything is shown in AUD per ASX unit.
 
 - **Light:** 🟢 price at or below the buy zone (bear value) · 🟡 implied annual
   return at today's price, base growth, ≥ 9% · ⚪ neither.
+- **Inputs** (`scripts/lib/au-inputs.mjs`): ResMed is recalculated from its SEC
+  filings. The others are typed per fiscal year in `valuation.years`; profit,
+  depreciation, capex, cash and shares are compared with Yahoo every day (3%),
+  and a newer annual report is flagged. `valuation.manual` lists what has no
+  automatic check. Each card shows all of this under 數據來源.
 - **Exceptions to the input, same formula:** a2 Milk leaves out the one-off plant
   purchase and adds net cash; Vicinity uses AFFO; BHP and Rio Tinto use a
   four-year average because one year's profit follows the ore price.
