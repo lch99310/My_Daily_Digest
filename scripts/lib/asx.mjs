@@ -34,7 +34,7 @@ export async function fetchAnnouncements(code, year) {
 
 // A results release, not a notice that results are coming.
 const RESULTS_RE = /half[- ]year|interim (results|report|financial)|full[- ]year|annual report|appendix 4[de]|results for the .*quarter|quarter(ly)? .*results|\b[1-4]q\d{2}|\b[12]h\d{2} results/i;
-const NOT_RESULTS_RE = /advance notice|announcement date|to report|webcast notification|briefing|presentation|teleconference|notice of/i;
+const NOT_RESULTS_RE = /advance notice|announcement date|to report|webcast notification|briefing|presentation|production|teleconference|notice of/i;
 
 export function isResultsRelease(title) {
   return RESULTS_RE.test(title) && !NOT_RESULTS_RE.test(title);

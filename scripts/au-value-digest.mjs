@@ -7,7 +7,8 @@
 // (title 🦘, card bullet 🔸, so the two never look alike).
 //
 // What differs from stock-digest.mjs: value comes from OWNER EARNINGS (Buffett:
-// net profit + D&A − capex − lease principal − SBC, strict basis), discounted
+// net profit + D&A − capex − lease principal; staff share pay is already an
+// expense inside net profit, so it is not deducted again), discounted
 // at one required return, not from the PEG / CAPM fair-price formula. The
 // inputs are reviewed by hand in config/au-value-tickers.json; this script
 // only reprices them daily against the close and FX:
@@ -34,12 +35,15 @@ import { dirname, resolve } from 'path';
 
 import { fetchQuoteDetail } from './lib/yahoo.mjs';
 import { valuePerShare, impliedReturn } from './lib/owner-value.mjs';
+import { isStaleClose } from './lib/fundamentals.mjs';
+import { LIGHT_LABEL } from './lib/fair-price.mjs';
 import { fetchAnnouncements, isResultsRelease } from './lib/asx.mjs';
 import { fetchFeed, dedupeByTitle, filterByAge, sortByDateDesc } from './lib/rss.mjs';
 import { callLLMReliable } from './lib/llm.mjs';
 import { broadcastTelegram } from './lib/telegram.mjs';
 
 const DRY_RUN         = process.env.DRY_RUN === 'true';
+const FORCE           = process.env.FORCE_SEND === 'true';
 const BOT_TOKEN       = process.env.FINANCE_TELEGRAM_BOT_TOKEN || '';
 const CHAT_ID         = process.env.FINANCE_TELEGRAM_CHAT_ID || '';
 const CHANNEL_CHAT_ID = process.env.FINANCE_TELEGRAM_CHANNEL_CHAT_ID || '';
@@ -136,10 +140,6 @@ function valueTicker(ticker, quote, fx, globals) {
   if (quote.price <= values.bear) light = '🟢';
   else if (implied >= r) light = '🟡';
   return { values, implied, toBuy, light };
-}
-
-function lightLabel(light) {
-  return light === '🟢' ? '已進買進區' : light === '🟡' ? '價格合理，還沒有安全邊際' : '未達要求';
 }
 
 // Trailing 12-month cash dividends, special dividends left out.
@@ -245,7 +245,7 @@ function renderOverview(rows, globals) {
   return [
     '<b>今日總覽</b>',
     `<pre>${esc(lines.join('\n'))}</pre>`,
-    `🟢 進買進區 ${green} 家｜🟡 年報酬已達 ${pct1(globals.requiredReturn)} ${yellow} 家`,
+    `🟢 便宜 ${green} 家｜🟡 合理（年報酬達 ${pct1(globals.requiredReturn)}）${yellow} 家`,
   ].join('\n');
 }
 
@@ -278,7 +278,7 @@ function renderCard(r, globals, today) {
   } else if (!val || val.error) {
     out.push(`<b>估值</b>　今天算不出（${esc(val?.error || '缺報價')}）`);
   } else {
-    out.push(`<b>年報酬</b>（中間情境）　${pct1(val.implied)}　${val.light} ${lightLabel(val.light)}`);
+    out.push(`<b>年報酬</b>（中間情境）　${pct1(val.implied)}　${val.light} ${LIGHT_LABEL[val.light]}`);
     out.push(val.light === '🟢'
       ? `<b>買進區</b>　A$${audShort(val.values.bear)} 以下（已在區內）`
       : `<b>買進區</b>　A$${audShort(val.values.bear)} 以下（還要跌 ${Math.abs(val.toBuy * 100).toFixed(0)}%）`);
@@ -336,6 +336,11 @@ async function main() {
     return null;
   });
   if (!quotes.some(q => Number.isFinite(q?.price))) throw new Error('Could not fetch any quotes');
+  // The last ASX close is about 15 hours old on a normal morning, 39+ after a holiday.
+  if (!DRY_RUN && !FORCE && isStaleClose(quotes.map(q => q?.time), 30)) {
+    console.log('No new ASX close since the last send (market holiday); nothing sent.');
+    return;
+  }
 
   const currencies = [...new Set(tickers.map(t => t.valuation?.currency).filter(Boolean))];
   const fx = await fetchFxRates(currencies);
@@ -375,8 +380,9 @@ async function main() {
     renderOverview(rows, globals),
   ].join('\n');
   const footer = [
-    '📐 <i>價值＝股東盈餘（嚴格算法：扣全部資本支出）未來十年按三種成長率折現，',
+    '📐 <i>價值＝股東盈餘（淨利＋折舊－資本支出－租約本金）未來十年按三種成長率折現，',
     `折現率 ${pct1(globals.requiredReturn)}，十年後成長率取 3% 和前十年較低者。`,
+    '例外：a2 不扣一次性買廠；Vicinity 用 AFFO；BHP、Rio 用四年平均。',
     '買進區＝保守情境；年報酬＝照現價買、中間情境下每年大約的報酬。</i>',
   ].join('\n');
 
