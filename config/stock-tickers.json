@@ -49,9 +49,9 @@
       "zhName": "NVIDIA",
       "searchKeywords": "NVDA OR NVIDIA OR Blackwell OR Rubin OR CUDA OR NVLink OR Cosmos",
       "description": "accelerator + network + robotics full stack；CUDA／NVLink／Omniverse／Cosmos 讓它同時吃到資料中心 Wave 1 與 Physical AI 資料工廠，但中國 stack 分裂與 Kimi K3 會壓低「唯一解」敘事。",
-      "pegOverride": 1.95,
-      "pegRationale": "Beta 由假設 1.9 升至實際 2.12，加上中國間諜案與 DOJ 審查 Hugging Face 收購，並對客戶提供信用支持，風險溢價上升，PEG 由 2.05 下調至全棧區間下緣。",
-      "pegLastChange": "2026-11-01",
+      "pegOverride": 1.9,
+      "pegRationale": "新加坡起訴 Megaspeed 晶片走私、經銷商傳取消訂單，Beta 2.12 風險溢價延續，於全棧區間下緣微調；EPS 4.43→9.37 翻倍提供緩衝。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-05-30",
@@ -72,6 +72,11 @@
           "date": "2026-11-01",
           "peg": 1.95,
           "reason": "Beta 由假設 1.9 升至實際 2.12，加上中國間諜案與 DOJ 審查 Hugging Face 收購，並對客戶提供信用支持，風險溢價上升，PEG 由 2.05 下調至全棧區間下緣。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.9,
+          "reason": "新加坡起訴 Megaspeed 晶片走私、經銷商傳取消訂單，Beta 2.12 風險溢價延續，於全棧區間下緣微調；EPS 4.43→9.37 翻倍提供緩衝。"
         }
       ],
       "cache": {
@@ -105,7 +110,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.34,
         "beta": 1.9,
-        "pegMultiplier": 1.95
+        "pegMultiplier": 1.9
       },
       "cik": "1045810"
     },
@@ -171,9 +176,9 @@
       "zhName": "Alphabet",
       "searchKeywords": "Alphabet OR GOOGL OR Google OR Gemini OR TPU OR Waymo",
       "description": "Gemini + Cloud + 自研 TPU，是 AI 需求方與硬體自研方；但搜尋面臨 AI 替代風險，且 hyperscaler capex 消化期會壓 FCF 與估值。",
-      "pegOverride": 1.55,
-      "pegRationale": "Gemini 將導入廣告、AI 模型市佔超越 Anthropic，Ironwood 擴展至 8K 晶片訓練，變現敘事改善；惟 FCF/sh 僅 2.3 反映 capex 壓力，小幅上修。",
-      "pegLastChange": "2026-12-01",
+      "pegOverride": 1.5,
+      "pegRationale": "Gemini 4 程式碼耶誕遭駭並列重大事件，EPS 13.12→10.57、FCF 2.3→1.61，capex 壓力兌現，下修至區間下緣。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-06-02",
@@ -194,6 +199,11 @@
           "date": "2026-12-01",
           "peg": 1.55,
           "reason": "Gemini 將導入廣告、AI 模型市佔超越 Anthropic，Ironwood 擴展至 8K 晶片訓練，變現敘事改善；惟 FCF/sh 僅 2.3 反映 capex 壓力，小幅上修。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.5,
+          "reason": "Gemini 4 程式碼耶誕遭駭並列重大事件，EPS 13.12→10.57、FCF 2.3→1.61，capex 壓力兌現，下修至區間下緣。"
         }
       ],
       "cache": {
@@ -227,7 +237,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.15,
         "beta": 1.05,
-        "pegMultiplier": 1.55
+        "pegMultiplier": 1.5
       },
       "cik": "1652044"
     },
@@ -497,8 +507,8 @@
       "zhName": "SK Hynix",
       "searchKeywords": "SKHY OR \"SK Hynix\" OR HBM OR DRAM OR Solidigm",
       "description": "Tier A：HBM／server memory 近端控制點，並透過 Solidigm 暴露 enterprise SSD；v9 強調近期 HBM moat 仍在，但 CXMT/YMTC 與記憶體供給過剩是中期風險。",
-      "pegOverride": 1.5,
-      "pegRationale": "DDR4 現貨跌近 19%、NAND 合約價反轉、記憶體超循環出現裂痕，抵銷 HBM4 擴產與回購；反映 v9 對供給過剩的中期風險，小幅下修。",
+      "pegOverride": 1.45,
+      "pegRationale": "DRAM 合約價 12 月持平、BofA 因中國需求疲弱下修，韓系記憶體降溫；$7B ASML 擴產仍待消化，微調下修。",
       "pegHistory": [
         {
           "date": "2026-07-19",
@@ -514,6 +524,11 @@
           "date": "2026-12-01",
           "peg": 1.5,
           "reason": "DDR4 現貨跌近 19%、NAND 合約價反轉、記憶體超循環出現裂痕，抵銷 HBM4 擴產與回購；反映 v9 對供給過剩的中期風險，小幅下修。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.45,
+          "reason": "DRAM 合約價 12 月持平、BofA 因中國需求疲弱下修，韓系記憶體降溫；$7B ASML 擴產仍待消化，微調下修。"
         }
       ],
       "cache": {
@@ -547,9 +562,9 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.28,
         "beta": 2,
-        "pegMultiplier": 1.5
+        "pegMultiplier": 1.45
       },
-      "pegLastChange": "2026-12-01",
+      "pegLastChange": "2027-01-01",
       "sharesPerUnit": 0.1,
       "cyclical": true
     },
@@ -559,9 +574,9 @@
       "zhName": "Micron Technology",
       "searchKeywords": "Micron OR MU OR HBM OR DRAM OR NAND OR CXMT",
       "description": "Tier A：美系 HBM／DRAM／NAND 垂直整合，server memory 與 enterprise SSD 同時受益；但 v9 明確警告記憶體若供給快於 agent/device 部署，股東回報仍會被週期吞掉。",
-      "pegOverride": 1.45,
-      "pegRationale": "DRAM 價格上漲與 SK Hynix 售罄為利多，但中國 CXMT 銷售成長逾七倍且已轉盈，中期供給風險升溫，PEG 小幅下修。",
-      "pegLastChange": "2026-11-01",
+      "pegOverride": 1.35,
+      "pegRationale": "五角大廈將 CXMT 移出黑名單，中國競爭風險升溫，股價連跌、董事拋售；雖 EPS 110.77 強勁，週期折價擴大。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-05-30",
@@ -592,6 +607,11 @@
           "date": "2026-11-01",
           "peg": 1.45,
           "reason": "DRAM 價格上漲與 SK Hynix 售罄為利多，但中國 CXMT 銷售成長逾七倍且已轉盈，中期供給風險升溫，PEG 小幅下修。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.35,
+          "reason": "五角大廈將 CXMT 移出黑名單，中國競爭風險升溫，股價連跌、董事拋售；雖 EPS 110.77 強勁，週期折價擴大。"
         }
       ],
       "cache": {
@@ -641,7 +661,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.28,
         "beta": 2.05,
-        "pegMultiplier": 1.45
+        "pegMultiplier": 1.35
       },
       "cyclical": true,
       "cik": "723125"
@@ -795,9 +815,9 @@
       "zhName": "Vertiv Holdings",
       "searchKeywords": "Vertiv OR VRT OR \"liquid cooling\" OR \"data center cooling\" OR UPS OR Liebert",
       "description": "Tier A：資料中心配電、UPS、rack power 與液冷；v9 稱其為 Wave 1 最長能見度之一，但銅、磁材、site 延期與價格成本倒掛仍是主要否證訊號。",
-      "pegOverride": 1.75,
-      "pegRationale": "Q2 營收未達預期（timing shift），股價 4 週跌 24%；但 $12.45B backlog 與 Oppenheimer 看多維持結構性需求敘事，PEG 下修 0.1 反映短期失望。",
-      "pegLastChange": "2026-08-03",
+      "pegOverride": 1.85,
+      "pegRationale": "上調財測、營運利潤率改善並能轉嫁銅關稅，EPS 3.1→5.52、FCF 2.4→8.16；backlog 敘事強化，上修。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-05-30",
@@ -828,6 +848,11 @@
           "date": "2026-08-03",
           "peg": 1.75,
           "reason": "Q2 營收未達預期（timing shift），股價 4 週跌 24%；但 $12.45B backlog 與 Oppenheimer 看多維持結構性需求敘事，PEG 下修 0.1 反映短期失望。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.85,
+          "reason": "上調財測、營運利潤率改善並能轉嫁銅關稅，EPS 3.1→5.52、FCF 2.4→8.16；backlog 敘事強化，上修。"
         }
       ],
       "cache": {
@@ -861,7 +886,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.25,
         "beta": 1.45,
-        "pegMultiplier": 1.75
+        "pegMultiplier": 1.85
       },
       "cik": "1674101"
     },
@@ -1049,9 +1074,9 @@
       "zhName": "Hesai Group",
       "searchKeywords": "Hesai OR HSAI OR \"禾賽\" OR \"Hesai Technology\" OR LiDAR",
       "description": "中國 LiDAR 量產龍頭，是中國 Physical AI/ADAS 供應鏈衝擊的本體；v9 將其列 Tier B，邏輯是 endpoint attach rate，但 China ADR 與價格競爭必須折扣。",
-      "pegOverride": 1.6,
-      "pegRationale": "v9：Physical AI 純度高但屬中國鏈，保留 China ADR 與價格戰折扣。",
-      "pegLastChange": "2026-07-19",
+      "pegOverride": 1.45,
+      "pegRationale": "五角大廈名單衝擊下傳 2026 出貨 2.55M 未達標，BYD 推無 LiDAR 方案、Rivian 或取消；EPS 下修，微降。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-06-09",
@@ -1062,6 +1087,11 @@
           "date": "2026-07-19",
           "peg": 1.6,
           "reason": "v9：Physical AI 純度高但屬中國鏈，保留 China ADR 與價格戰折扣。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.45,
+          "reason": "五角大廈名單衝擊下傳 2026 出貨 2.55M 未達標，BYD 推無 LiDAR 方案、Rivian 或取消；EPS 下修，微降。"
         }
       ],
       "cache": {
@@ -1090,7 +1120,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.35,
         "beta": 1.8,
-        "pegMultiplier": 1.6
+        "pegMultiplier": 1.45
       },
       "sharesPerUnit": 8
     },
@@ -1100,9 +1130,9 @@
       "zhName": "Macquarie Technology",
       "searchKeywords": "\"Macquarie Technology\" OR MAQ.AX OR \"Macquarie Telecom\" OR IC2",
       "description": "澳洲資料中心 + 電信 + 資安綜合科技集團；v9 的澳洲 thesis 支持資料主權與可供電土地，但 MAQ 規模小、AI 純度低於 NEXTDC。",
-      "pegOverride": 1.45,
-      "pegRationale": "悉尼 $3B 數據中心擴建是重大推進，融資到位且 land secured，PEG 上修 +0.1 至框架高段。",
-      "pegLastChange": "2026-08-03",
+      "pegOverride": 1.55,
+      "pegRationale": "簽下 15 年、A$230M 年 EBITDA 潛力 Anthropic 資料中心租約，股價單週漲 37% 並升評；能見度大增，上修。",
+      "pegLastChange": "2027-01-01",
       "pegHistory": [
         {
           "date": "2026-06-02",
@@ -1118,6 +1148,11 @@
           "date": "2026-08-03",
           "peg": 1.45,
           "reason": "悉尼 $3B 數據中心擴建是重大推進，融資到位且 land secured，PEG 上修 +0.1 至框架高段。"
+        },
+        {
+          "date": "2027-01-01",
+          "peg": 1.55,
+          "reason": "簽下 15 年、A$230M 年 EBITDA 潛力 Anthropic 資料中心租約，股價單週漲 37% 並升評；能見度大增，上修。"
         }
       ],
       "cache": {
@@ -1151,7 +1186,7 @@
         "source": "AI supply-chain report v9",
         "growth5y": 0.15,
         "beta": 0.95,
-        "pegMultiplier": 1.45
+        "pegMultiplier": 1.55
       }
     },
     {
